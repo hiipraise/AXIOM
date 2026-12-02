@@ -1,9 +1,10 @@
-from app.brand import API_SERVICE_LABEL
 """Health endpoint.
 
 Regression: ``/health`` used ``service_unavailable`` without importing it, so a
 failed database ping raised ``NameError`` and returned 500 instead of 503.
 """
+
+from app.brand import API_SERVICE_LABEL
 
 
 async def test_health_reports_503_when_database_is_unreachable(client):

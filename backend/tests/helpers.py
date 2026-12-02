@@ -1,8 +1,13 @@
 """Helpers shared by the API tests."""
 
+import secrets
+
 from httpx import AsyncClient
 
 API = "/api/v1"
+
+# Generated per run — tests only need *a* password, never a known one.
+TEST_PASSWORD = secrets.token_urlsafe(18)
 
 
 def cv_payload(**overrides) -> dict:
@@ -64,13 +69,13 @@ def bearer(token: str) -> dict:
 async def register_user(
     client: AsyncClient,
     username: str = "jane_doe",
-    password: str = "secret123",
+    password: str | None = None,
     **extra,
 ) -> dict:
     """Register a user and return the full response body (includes ``token``)."""
     response = await client.post(
         f"{API}/auth/register",
-        json={"username": username, "password": password, **extra},
+        json={"username": username, "password": password or TEST_PASSWORD, **extra},
         headers={"X-Return-Token": "true"},
     )
     assert response.status_code == 200, response.text

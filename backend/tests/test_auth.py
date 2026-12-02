@@ -1,12 +1,13 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
-from tests.helpers import API, bearer, cv_payload, register_user
+from tests.helpers import API, TEST_PASSWORD, bearer, cv_payload, register_user
 
 
 async def test_register_sets_cookie_without_returning_token(client):
     response = await client.post(
         f"{API}/auth/register",
-        json={"username": "cookie_user", "password": "secret123"},
+        json={"username": "cookie_user", "password": TEST_PASSWORD},
     )
 
     assert response.status_code == 200
@@ -29,7 +30,7 @@ async def test_register_is_case_insensitive_on_username(client):
 
     response = await client.post(
         f"{API}/auth/register",
-        json={"username": "DUP_USER", "password": "secret123"},
+        json={"username": "DUP_USER", "password": TEST_PASSWORD},
     )
 
     assert response.status_code == 400
@@ -38,13 +39,13 @@ async def test_register_is_case_insensitive_on_username(client):
 
 async def test_login_returns_token_and_accepts_email(client):
     await register_user(
-        client, username="email_user", email="login@example.com", password="secret123"
+        client, username="email_user", email="login@example.com", password=TEST_PASSWORD
     )
     client.cookies.clear()
 
     response = await client.post(
         f"{API}/auth/login",
-        json={"username": "login@example.com", "password": "secret123"},
+        json={"username": "login@example.com", "password": TEST_PASSWORD},
         headers={"X-Return-Token": "true"},
     )
 
@@ -54,12 +55,12 @@ async def test_login_returns_token_and_accepts_email(client):
 
 
 async def test_login_rejects_bad_password_and_records_event(client, db):
-    await register_user(client, username="bad_login", password="secret123")
+    await register_user(client, username="bad_login", password=TEST_PASSWORD)
     client.cookies.clear()
 
     response = await client.post(
         f"{API}/auth/login",
-        json={"username": "bad_login", "password": "wrong-password"},
+        json={"username": "bad_login", "password": secrets.token_urlsafe(12)},
     )
 
     assert response.status_code == 401
@@ -129,7 +130,7 @@ async def test_register_with_cv_imports_guest_data(client):
         f"{API}/auth/register-with-cv",
         json={
             "username": "guest_importer",
-            "password": "secret123",
+            "password": TEST_PASSWORD,
             "cv_title": "Guest CV",
             "cv_data": cv_payload(),
         },

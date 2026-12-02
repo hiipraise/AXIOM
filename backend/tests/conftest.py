@@ -7,24 +7,29 @@ started, so no external MongoDB, Groq key or Chromium is required.
 """
 
 import os
+import secrets
 
 # Settings are instantiated at import time; provide deterministic values before
 # importing anything from ``app``.
 os.environ.setdefault("ENV", "development")
 os.environ.setdefault("GROQ_MODEL", "test-model")
-os.environ.setdefault("GROQ_API_KEY", "test-key")
-os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production")
+# Credentials are generated per run: the tests only need *a* value, and no
+# credential-shaped literal belongs in the repo (GitGuardian flags them).
+# Non-secret settings stay fixed so failures remain readable.
+os.environ.setdefault("GROQ_API_KEY", secrets.token_hex(16))
+os.environ.setdefault("JWT_SECRET", secrets.token_hex(32))
 os.environ.setdefault("ALLOWED_ORIGINS", "http://testserver")
 os.environ.setdefault("ADMIN_USERNAME", "admin")
 os.environ.setdefault("ADMIN_EMAIL", "admin@example.com")
-os.environ.setdefault("ADMIN_PASSWORD", "test-admin-password")
+os.environ.setdefault("ADMIN_PASSWORD", secrets.token_urlsafe(24))
 
 import pytest
+from httpx import ASGITransport, AsyncClient
+from mongomock_motor import AsyncMongoMockClient
+
 from app.database import get_db
 from app.limiter import limiter
-from httpx import ASGITransport, AsyncClient
 from main import app
-from mongomock_motor import AsyncMongoMockClient
 
 
 @pytest.fixture(autouse=True)
