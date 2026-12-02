@@ -242,7 +242,7 @@ export default function Hero() {
           <div className="relative aspect-video rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-lg shadow-ink/5">
             <img
               src="/assets/screenshots/hero_cv_editor.png"
-              alt="Proofwright CV editor interface — build, tailor, and export your CV"
+              alt="Proofwright editor interface — build, tailor, and export your CV"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

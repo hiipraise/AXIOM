@@ -176,7 +176,7 @@ export default function HowItWorksSection() {
           <div className="relative aspect-[2/1] rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-sm">
             <img
               src="/assets/screenshots/how_it_works_editor.png"
-              alt="Proofwright CV editor walkthrough — add experience, AI generates bullets, score shows, export PDF"
+              alt="Proofwright editor walkthrough — add experience, AI generates bullets, score shows, export PDF"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

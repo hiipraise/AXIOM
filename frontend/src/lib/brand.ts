@@ -18,8 +18,8 @@ export const BRAND = {
   wordmark: NAME.toUpperCase(),
   /** Individual wordmark letters — loader/wordmark animations derive from this. */
   letters: NAME.toUpperCase().split(""),
-  /** Product form, e.g. "Proofwright CV". */
-  productName: env.VITE_BRAND_PRODUCT_NAME?.trim() || `${NAME} CV`,
+  /** Product form used in prose; same as `name` unless overridden by env. */
+  productName: env.VITE_BRAND_PRODUCT_NAME?.trim() || NAME,
   tagline: "Evidence over adjectives.",
   description:
     "Build truthful, ATS-friendly CVs, match them to real jobs, and practise interviews — with AI that refuses clichés.",

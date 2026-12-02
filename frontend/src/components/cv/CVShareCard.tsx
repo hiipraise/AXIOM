@@ -95,7 +95,7 @@ export default function CVShareCard({
               fontFamily: "Inter, sans-serif",
             }}
           >
-            Proofwright CV
+            Proofwright
           </span>
         </div>
 

@@ -18,14 +18,14 @@ Both modules read env overrides, so a rename without touching code is possible:
 ```bash
 # frontend build time
 VITE_BRAND_NAME=Proofwright
-VITE_BRAND_PRODUCT_NAME="Proofwright CV"
+VITE_BRAND_PRODUCT_NAME="Proofwright"
 VITE_SITE_URL=https://your-domain.example
 VITE_BRAND_SUPPORT_EMAIL=hello@your-domain.example
 VITE_BRAND_LOGO=/proofwright.png          # optional; omit for the CSS monogram
 
 # backend runtime
 BRAND_NAME=Proofwright
-BRAND_PRODUCT_NAME="Proofwright CV"
+BRAND_PRODUCT_NAME="Proofwright"
 BRAND_API_TITLE="Proofwright API"
 BRAND_SUPPORT_EMAIL=hello@your-domain.example
 ```
