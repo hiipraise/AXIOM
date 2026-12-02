@@ -1,24 +1,46 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Request
-from starlette.responses import StreamingResponse
-from app.database import get_db
-from app.limiter import limiter
-from app.middleware.auth import get_current_user
-from app.utils.errors import not_found, forbidden, bad_request, unauthorized
-from app.services.auth_service import hash_password, verify_password, create_access_token, decode_token, revoke_token
-from app.services.oauth_service import is_provider_configured, generate_state, get_authorization_url, exchange_code, get_user_info
-from app.models.schemas import UserCreate, UserLogin, PasswordChange, RecoverAccount, ProfileUpdate, RoadmapStepComplete, CVData, RegisterWithCV
-from app.config import settings
-from datetime import datetime, timezone, timedelta
-from pydantic import BaseModel, Field
-from typing import Any, Optional
-from starlette.responses import RedirectResponse
-from bson import ObjectId
 import io
 import json
 import logging
 import os
 import re
 import secrets
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any, Optional
+
+from bson import ObjectId
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from starlette.responses import RedirectResponse, StreamingResponse
+
+from app.config import settings
+from app.database import get_db
+from app.limiter import limiter
+from app.middleware.auth import get_current_user
+from app.models.schemas import (
+    CVData,
+    PasswordChange,
+    ProfileUpdate,
+    RecoverAccount,
+    RegisterWithCV,
+    RoadmapStepComplete,
+    UserCreate,
+    UserLogin,
+)
+from app.services.auth_service import (
+    create_access_token,
+    decode_token,
+    hash_password,
+    revoke_token,
+    verify_password,
+)
+from app.services.oauth_service import (
+    exchange_code,
+    generate_state,
+    get_authorization_url,
+    get_user_info,
+    is_provider_configured,
+)
+from app.utils.errors import bad_request, forbidden, not_found, unauthorized
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +80,8 @@ def serialize_user(u: dict) -> dict:
     if expires:
         # MongoDB may return datetimes without timezone info — make them comparable
         if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=timezone.utc)
-        if expires > datetime.now(timezone.utc):
+            expires = expires.replace(tzinfo=UTC)
+        if expires > datetime.now(UTC):
             session_expires_at = expires
         else:
             # Expired — clean up stale field
@@ -72,7 +94,7 @@ def serialize_user(u: dict) -> dict:
         "email_notifications":  u.get("email_notifications", False),
         "role":                 u.get("role", "user"),
         "must_change_password": u.get("must_change_password", False),
-        "created_at":           u.get("created_at", datetime.now(timezone.utc)),
+        "created_at":           u.get("created_at", datetime.now(UTC)),
         "last_seen_at":         u.get("last_seen_at"),
         "is_active":            u.get("is_active", True),
         "is_first_login":       u.get("is_first_login", False),
@@ -114,7 +136,7 @@ async def register(request: Request, body: UserCreate, response: Response, db=De
         "password_hash":      hash_password(body.password),
         "role":               "user",
         "must_change_password": False,
-        "created_at":         datetime.now(timezone.utc),
+        "created_at":         datetime.now(UTC),
         "secret_question":    body.secret_question,
         "secret_answer_hash": hash_password(body.secret_answer) if body.secret_answer else None,
         "email_notifications": bool(body.email),
@@ -146,7 +168,7 @@ async def register_with_cv(request: Request, body: RegisterWithCV, response: Res
         "password_hash":      hash_password(body.password),
         "role":               "user",
         "must_change_password": False,
-        "created_at":         datetime.now(timezone.utc),
+        "created_at":         datetime.now(UTC),
         "secret_question":    body.secret_question,
         "secret_answer_hash": hash_password(body.secret_answer) if body.secret_answer else None,
         "email_notifications": bool(body.email),
@@ -164,8 +186,8 @@ async def register_with_cv(request: Request, body: RegisterWithCV, response: Res
             "title": body.cv_title or "My CV",
             "data": body.cv_data,
             "is_public": False,
-            "created_at": datetime.now(timezone.utc),
-            "updated_at": datetime.now(timezone.utc),
+            "created_at": datetime.now(UTC),
+            "updated_at": datetime.now(UTC),
         }
         cv_result = await db.cvs.insert_one(cv_payload)
         cv_id = cv_result.inserted_id
@@ -192,7 +214,7 @@ async def login(request: Request, body: UserLogin, response: Response, db=Depend
             "type": "failed_login",
             "username": login_value,
             "ip": request.client.host if request.client else None,
-            "ts": datetime.now(timezone.utc),
+            "ts": datetime.now(UTC),
         })
         logger.warning(
             "failed login attempt",
@@ -208,7 +230,7 @@ async def login(request: Request, body: UserLogin, response: Response, db=Depend
     # Update last seen timestamp
     await db.users.update_one(
         {"_id": user["_id"]},
-        {"$set": {"last_seen_at": datetime.now(timezone.utc)}},
+        {"$set": {"last_seen_at": datetime.now(UTC)}},
     )
 
     token = create_access_token({"sub": str(user["_id"])})
@@ -330,7 +352,7 @@ async def download_my_data(current_user=Depends(get_current_user), db=Depends(ge
 
     # Compile export
     export_data = {
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "user": user_data,
         "cvs": cv_list,
         "saved_jobs": saved_jobs_list,
@@ -380,9 +402,9 @@ class SetPassword(BaseModel):
 
 
 class OnboardingComplete(BaseModel):
-    job_title: Optional[str] = Field(None, max_length=160)
-    industry: Optional[str] = Field(None, max_length=100)
-    full_name: Optional[str] = Field(None, max_length=120)
+    job_title: str | None = Field(None, max_length=160)
+    industry: str | None = Field(None, max_length=100)
+    full_name: str | None = Field(None, max_length=120)
 
 
 # ── OAuth ─────────────────────────────────────────────────────────────────
@@ -409,7 +431,7 @@ async def oauth_init(provider: str, request: Request, db=Depends(get_db)):
 
     state = generate_state()
     # Store state with 5-minute TTL
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     await db.oauth_states.insert_one({
         "state": state,
         "provider": provider,
@@ -473,7 +495,7 @@ async def oauth_callback(provider: str, code: str, state: str, request: Request,
             username = f"{base_username}{counter}"
             counter += 1
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         user_doc = {
             "username": username,
             "email": email,
@@ -547,7 +569,7 @@ async def get_roadmap_progress(current_user=Depends(get_current_user), db=Depend
 async def update_roadmap_progress(body: RoadmapStepComplete, current_user=Depends(get_current_user), db=Depends(get_db)):
     """Mark a roadmap step as complete."""
     from datetime import datetime, timezone
-    new_item = {"step_id": body.step_id, "completed_at": datetime.now(timezone.utc)}
+    new_item = {"step_id": body.step_id, "completed_at": datetime.now(UTC)}
     await db.users.update_one(
         {"_id": current_user["_id"]},
         {
@@ -583,7 +605,7 @@ async def initiate_username_change(
     """Start the username change process. Creates a 15-minute editing session.
     Checks the 14-day cooldown before allowing a new session.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Check 14-day cooldown
     last_change = current_user.get("last_username_change")
@@ -630,13 +652,13 @@ async def confirm_username_change(
     """Confirm a username change. Validates the 15-min session is still active,
     checks uniqueness and rules, then updates the username across all related collections.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Check session is active
     session_expires_at = current_user.get("username_edit_session_expires_at")
     # MongoDB may return datetimes without timezone info — make them comparable
     if session_expires_at and session_expires_at.tzinfo is None:
-        session_expires_at = session_expires_at.replace(tzinfo=timezone.utc)
+        session_expires_at = session_expires_at.replace(tzinfo=UTC)
     if not session_expires_at or session_expires_at < now:
         # Clean up expired session field
         await db.users.update_one(

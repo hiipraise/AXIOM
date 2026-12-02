@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,10 +9,14 @@ from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.models.schemas import (
     NotificationOut,
+)
+from app.models.schemas import (
     NotificationPreferences as NotificationPreferencesSchema,
+)
+from app.models.schemas import (
     PushSubscription as PushSubscriptionSchema,
 )
-from app.services.notification_service import create_notification, _is_quiet_hours
+from app.services.notification_service import _is_quiet_hours, create_notification
 
 router = APIRouter()
 
@@ -31,7 +35,7 @@ DEFAULT_PREFS = {
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _oid(value: str) -> ObjectId:
@@ -219,7 +223,7 @@ async def check_review_due(current_user=Depends(get_current_user), db=Depends(ge
     await create_notification(
         db,
         user_id,
-        f"Review cards due",
+        "Review cards due",
         f"You have {due_count} card{'s' if due_count != 1 else ''} to review ({total} total). Keep your interview prep sharp!",
         "review_card",
         "/interview/review",

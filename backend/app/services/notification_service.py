@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 import asyncio
-from bson import ObjectId
-from datetime import datetime, timedelta, timezone
-from app.services.email_service import send_email
-from app.config import settings
-from app.brand import BRAND_NAME
-import logging
 import json
+import logging
+from datetime import UTC, datetime, timedelta, timezone
+
+from bson import ObjectId
+
+from app.brand import BRAND_NAME
+from app.config import settings
+from app.services.email_service import send_email
 
 logger = logging.getLogger(__name__)
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _is_quiet_hours(quiet_hours: dict | None) -> bool:
@@ -78,7 +80,7 @@ async def _send_push_notification(db, user_id: str, title: str, body: str, link:
     })
 
     try:
-        from pywebpush import webpush, WebPushException
+        from pywebpush import WebPushException, webpush
 
         # webpush() uses requests (synchronous) — run in thread to avoid blocking
         await asyncio.to_thread(

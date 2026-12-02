@@ -1,17 +1,20 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
-from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from fastapi.responses import FileResponse
-import os
-import aiofiles
 import glob
+import os
+from datetime import UTC, datetime, timedelta, timezone
 
+import aiofiles
+from bson import ObjectId
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
+from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.models.schemas import (
+    DifficultyAdjustRequest,
+    DifficultyAdjustResponse,
     InterviewAnswerRequest,
     InterviewAnswerResponse,
     InterviewFeedback,
@@ -22,14 +25,11 @@ from app.models.schemas import (
     InterviewStartRequest,
     InterviewStartResponse,
     ReviewCardCreate,
-    ReviewCardRating,
-    ReviewCardOut,
     ReviewCardDifficulty,
-    DifficultyAdjustRequest,
-    DifficultyAdjustResponse,
+    ReviewCardOut,
+    ReviewCardRating,
 )
 from app.services import ai_service
-from app.config import settings
 
 router = APIRouter()
 
@@ -44,7 +44,7 @@ SESSION_TTL_HOURS = 24
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _oid(id_value: str) -> ObjectId:
@@ -379,7 +379,7 @@ async def upload_recording(
         "file_path": file_path,
         "content_type": file.content_type or "video/webm",
         "size": len(content),
-        "created_at": datetime.now(timezone.utc),
+        "created_at": datetime.now(UTC),
     })
 
     return {"recording_id": file_name, "url": f"/api/v1/interview/recordings/{file_name}"}

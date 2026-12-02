@@ -1,7 +1,8 @@
 import secrets
-from pydantic_settings import BaseSettings
-from pydantic import Field, field_validator
 from typing import List
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -57,7 +58,7 @@ class Settings(BaseSettings):
         return self.env.lower() == "production"
 
     @property
-    def origins_list(self) -> List[str]:
+    def origins_list(self) -> list[str]:
         raw = self.allowed_origins.strip()
         if not raw:
             raise ValueError(

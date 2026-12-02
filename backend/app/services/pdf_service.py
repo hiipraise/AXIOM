@@ -20,13 +20,16 @@ import io
 import json
 import logging
 import traceback
-from typing import Optional, Callable
+from collections.abc import Callable
+from datetime import UTC
+from typing import Optional
 
 import qrcode
-from reportlab.lib.colors import HexColor, Color, white
+from reportlab.lib.colors import Color, HexColor, white
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader, simpleSplit as _rl_split
+from reportlab.lib.utils import ImageReader
+from reportlab.lib.utils import simpleSplit as _rl_split
 from reportlab.pdfgen import canvas as rl_canvas
 
 from app.models.schemas import CVData
@@ -121,7 +124,7 @@ def _initials(name: str) -> str:
     parts = _s(name).split()
     return "".join(p[0] for p in parts[:2] if p).upper() or "?"
 
-def _qr(url: str) -> Optional[ImageReader]:
+def _qr(url: str) -> ImageReader | None:
     try:
         qr = qrcode.QRCode(version=1, box_size=4, border=1)
         qr.add_data(url); qr.make(fit=True)
@@ -912,9 +915,10 @@ def make_pdfa(pdf_bytes: bytes) -> bytes:
     - Appropriate /Catalog version
     """
     try:
-        from PyPDF2 import PdfReader, PdfWriter
-        from io import BytesIO
         from datetime import datetime, timezone
+        from io import BytesIO
+
+        from PyPDF2 import PdfReader, PdfWriter
 
         reader = PdfReader(BytesIO(pdf_bytes))
         writer = PdfWriter()
@@ -922,7 +926,7 @@ def make_pdfa(pdf_bytes: bytes) -> bytes:
         for page in reader.pages:
             writer.add_page(page)
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # Add PDF/A-1b identification metadata
         writer.add_metadata({

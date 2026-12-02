@@ -2,11 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.limiter import limiter
 from app.middleware.auth import get_current_user, require_admin
-from app.models.schemas import EmailSendRequest, EmailBatchRequest, EmailSendResponse
+from app.models.schemas import EmailBatchRequest, EmailSendRequest, EmailSendResponse
+from app.services.email_service import (
+    EmailServiceError,
+)
 from app.services.email_service import (
     send_email as _send_email,
+)
+from app.services.email_service import (
     send_email_batch as _send_email_batch,
-    EmailServiceError,
 )
 
 router = APIRouter()

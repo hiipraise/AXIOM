@@ -3,11 +3,11 @@
 # All existing fields preserved. Three new fields added to CVData.
 # Two new request bodies added for review and keyword gap analysis.
 
-from pydantic import BaseModel, Field, EmailStr
-from typing import Optional, List
 from datetime import datetime
 from enum import Enum
+from typing import List, Optional
 
+from pydantic import BaseModel, EmailStr, Field
 
 # ─── Existing models (unchanged) ─────────────────────────────────────────────
 
@@ -21,9 +21,9 @@ class UserRole(str, Enum):
 class UserCreate(BaseModel):
     username: str = Field(..., min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_\-]+$")
     password: str = Field(..., min_length=6, max_length=72)
-    email: Optional[EmailStr] = None
-    secret_question: Optional[str] = None
-    secret_answer: Optional[str] = None
+    email: EmailStr | None = None
+    secret_question: str | None = None
+    secret_answer: str | None = None
 
 
 class UserLogin(BaseModel):
@@ -35,9 +35,9 @@ class RegisterWithCV(BaseModel):
     """Register a new user and import their guest CV data."""
     username: str = Field(..., min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_\-]+$")
     password: str = Field(..., min_length=6, max_length=72)
-    email: Optional[EmailStr] = None
-    secret_question: Optional[str] = None
-    secret_answer: Optional[str] = None
+    email: EmailStr | None = None
+    secret_question: str | None = None
+    secret_answer: str | None = None
     cv_title: str = "My CV"
     cv_data: dict
 
@@ -61,13 +61,13 @@ class RoadmapStepComplete(BaseModel):
 class UserOut(BaseModel):
     id: str
     username: str
-    email: Optional[str]
+    email: str | None
     email_notifications: bool = False
     role: UserRole
     must_change_password: bool
     created_at: datetime
     is_active: bool
-    roadmap_progress: List[RoadmapProgressItem] = Field(default_factory=list)
+    roadmap_progress: list[RoadmapProgressItem] = Field(default_factory=list)
 
 
 class PasswordChange(BaseModel):
@@ -76,9 +76,9 @@ class PasswordChange(BaseModel):
 
 
 class ForgotUsername(BaseModel):
-    email: Optional[str] = None
-    secret_question: Optional[str] = None
-    secret_answer: Optional[str] = None
+    email: str | None = None
+    secret_question: str | None = None
+    secret_answer: str | None = None
 
 
 class RecoverAccount(BaseModel):
@@ -106,7 +106,7 @@ class ExperienceItem(BaseModel):
     end_date: str = ""
     current: bool = False
     description: str = ""
-    achievements: List[str] = []
+    achievements: list[str] = []
 
 
 class EducationItem(BaseModel):
@@ -131,7 +131,7 @@ class CertificationItem(BaseModel):
 class ProjectItem(BaseModel):
     name: str = ""
     description: str = ""
-    technologies: List[str] = []
+    technologies: list[str] = []
     url: str = ""
     start_date: str = ""
     end_date: str = ""
@@ -162,14 +162,14 @@ class VolunteerItem(BaseModel):
 class CVData(BaseModel):
     personal_info: PersonalInfo = Field(default_factory=PersonalInfo)
     summary: str = ""
-    skills: List[str] = []
-    experience: List[ExperienceItem] = []
-    education: List[EducationItem] = []
-    certifications: List[CertificationItem] = []
-    projects: List[ProjectItem] = []
-    awards: List[AwardItem] = []
-    languages: List[LanguageItem] = []
-    volunteer: List[VolunteerItem] = []
+    skills: list[str] = []
+    experience: list[ExperienceItem] = []
+    education: list[EducationItem] = []
+    certifications: list[CertificationItem] = []
+    projects: list[ProjectItem] = []
+    awards: list[AwardItem] = []
+    languages: list[LanguageItem] = []
+    volunteer: list[VolunteerItem] = []
     job_description: str = ""
 
     # ── NEW ──────────────────────────────────────────────────────────────────
@@ -204,16 +204,16 @@ class CVCreate(BaseModel):
 
 
 class CVUpdate(BaseModel):
-    title: Optional[str] = None
-    data: Optional[CVData] = None
-    is_public: Optional[bool] = None
-    show_name: Optional[bool] = None
-    show_email: Optional[bool] = None
-    show_phone: Optional[bool] = None
-    show_experience: Optional[bool] = None
-    theme: Optional[str] = None
-    page_count: Optional[int] = None
-    template: Optional[str] = None
+    title: str | None = None
+    data: CVData | None = None
+    is_public: bool | None = None
+    show_name: bool | None = None
+    show_email: bool | None = None
+    show_phone: bool | None = None
+    show_experience: bool | None = None
+    theme: str | None = None
+    page_count: int | None = None
+    template: str | None = None
 
 
 class CVHistoryRequest(BaseModel):
@@ -241,27 +241,27 @@ class CVOut(BaseModel):
     theme: str
     page_count: int
     template: str
-    slug: Optional[str]
+    slug: str | None
     created_at: datetime
     updated_at: datetime
 
 
 class AIPromptRequest(BaseModel):
     message: str
-    cv_data: Optional[CVData] = None
-    context: Optional[str] = None
+    cv_data: CVData | None = None
+    context: str | None = None
 
 
 class AIInterviewRequest(BaseModel):
     message: str
-    history: List[dict] = Field(default_factory=list)
-    cv_data: Optional[CVData] = None
+    history: list[dict] = Field(default_factory=list)
+    cv_data: CVData | None = None
 
 
 class AIEditRequest(BaseModel):
     instruction: str
     cv_data: CVData
-    section: Optional[str] = None
+    section: str | None = None
 
 
 class JobMatchRequest(BaseModel):
@@ -273,7 +273,7 @@ class JobMatchRequest(BaseModel):
 
 class CVReviewRequest(BaseModel):
     cv_data: CVData
-    job_description: Optional[str] = None
+    job_description: str | None = None
     # job_description is optional — review works without it,
     # but ATS keyword gap section only populates when provided
 
@@ -295,15 +295,15 @@ class JobResult(BaseModel):
     company: str
     location: str
     remote: bool = False
-    salary_min: Optional[float] = None
-    salary_max: Optional[float] = None
+    salary_min: float | None = None
+    salary_max: float | None = None
     currency: str = ""
     description: str = ""
     apply_url: str = ""
     posted_at: datetime
     source: str
     category: str = ""
-    logo_url: Optional[str] = None
+    logo_url: str | None = None
 
 
 class NotificationCreate(BaseModel):
@@ -329,12 +329,12 @@ class SourceHealth(BaseModel):
     configured: int = 0
     succeeded: int = 0
     failed: int = 0
-    sources_with_results: List[str] = Field(default_factory=list)
+    sources_with_results: list[str] = Field(default_factory=list)
     warning: str = ""
 
 
 class JobSearchResponse(BaseModel):
-    items: List[JobResult]
+    items: list[JobResult]
     total: int = 0
     page: int = 1
     per_page: int = 20
@@ -354,8 +354,8 @@ class CoverLetterResponse(BaseModel):
 
 
 class JobMatchResponse(BaseModel):
-    present_keywords: List[str] = []
-    missing_keywords: List[dict] = []
+    present_keywords: list[str] = []
+    missing_keywords: list[dict] = []
     ats_score_estimate: int = 0
     notes: str = ""
     match_percentage: int = 0
@@ -371,7 +371,7 @@ class JobSaveEntry(BaseModel):
     user_id: str
     job_id: str
     saved_at: datetime
-    job: Optional[JobResult] = None
+    job: JobResult | None = None
 
 
 class CVKeywordTrendItem(BaseModel):
@@ -382,8 +382,8 @@ class CVKeywordTrendItem(BaseModel):
 
 class CVAnalyticsCreate(BaseModel):
     ats_score: int = Field(..., ge=0, le=100)
-    present_keywords: List[str] = Field(default_factory=list)
-    missing_keywords: List[CVKeywordTrendItem] = Field(default_factory=list)
+    present_keywords: list[str] = Field(default_factory=list)
+    missing_keywords: list[CVKeywordTrendItem] = Field(default_factory=list)
     job_description: str = ""
     source: str = "keyword_gap"
 
@@ -405,9 +405,9 @@ class CVKeywordTrendOut(BaseModel):
 
 class CVAnalyticsOut(BaseModel):
     cv_id: str
-    events: List[CVAnalyticsEventOut] = Field(default_factory=list)
-    missing_keyword_trends: List[CVKeywordTrendOut] = Field(default_factory=list)
-    present_keyword_trends: List[CVKeywordTrendOut] = Field(default_factory=list)
+    events: list[CVAnalyticsEventOut] = Field(default_factory=list)
+    missing_keyword_trends: list[CVKeywordTrendOut] = Field(default_factory=list)
+    present_keyword_trends: list[CVKeywordTrendOut] = Field(default_factory=list)
 
 
 class SkillGapRequest(BaseModel):
@@ -425,8 +425,8 @@ class SkillGapItem(BaseModel):
 class LearningRoadmapStep(BaseModel):
     phase: str
     focus: str
-    skills: List[str] = Field(default_factory=list)
-    actions: List[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
     project: str = ""
     outcome: str = ""
 
@@ -434,23 +434,23 @@ class LearningRoadmapStep(BaseModel):
 class SkillGapResponse(BaseModel):
     target_role: str
     readiness_score: int = Field(..., ge=0, le=100)
-    matched_skills: List[str] = Field(default_factory=list)
-    missing_skills: List[SkillGapItem] = Field(default_factory=list)
-    roadmap: List[LearningRoadmapStep] = Field(default_factory=list)
+    matched_skills: list[str] = Field(default_factory=list)
+    missing_skills: list[SkillGapItem] = Field(default_factory=list)
+    roadmap: list[LearningRoadmapStep] = Field(default_factory=list)
     notes: str = ""
 
     # ── NEW: Market data ────────────────────────────────────────────────────
     skill_demand: dict[str, float] = Field(default_factory=dict)
     """Skill demand scores (0-100) from real job postings. key=skill, value=demand."""
     total_jobs_analyzed: int = 0
-    sample_titles: List[str] = Field(default_factory=list)
+    sample_titles: list[str] = Field(default_factory=list)
 
 
 # ─── Skill Endorsement models ────────────────────────────────────────────────
 
 class SkillEndorsementCreate(BaseModel):
     skill: str = Field(..., min_length=1, max_length=120)
-    cv_id: Optional[str] = None
+    cv_id: str | None = None
     comment: str = ""
 
 
@@ -458,7 +458,7 @@ class SkillEndorsementOut(BaseModel):
     id: str
     user_id: str
     skill: str
-    cv_id: Optional[str] = None
+    cv_id: str | None = None
     endorser_username: str = ""
     comment: str = ""
     created_at: datetime
@@ -467,7 +467,7 @@ class SkillEndorsementOut(BaseModel):
 class SkillEndorsementSummary(BaseModel):
     skill: str
     count: int = 0
-    endorsements: List[SkillEndorsementOut] = Field(default_factory=list)
+    endorsements: list[SkillEndorsementOut] = Field(default_factory=list)
 
 
 # ─── Course Link models ───────────────────────────────────────────────────────
@@ -481,11 +481,11 @@ class CourseLink(BaseModel):
 
 class SkillCourses(BaseModel):
     skill: str
-    courses: List[CourseLink] = Field(default_factory=list)
+    courses: list[CourseLink] = Field(default_factory=list)
 
 
 class SkillGapWithCourses(SkillGapItem):
-    courses: List[CourseLink] = Field(default_factory=list)
+    courses: list[CourseLink] = Field(default_factory=list)
 
 class ReviewCardDifficulty(str, Enum):
     easy = "easy"
@@ -496,7 +496,7 @@ class ReviewCardDifficulty(str, Enum):
 class InterviewTopic(BaseModel):
     name: str
     count: int = 0
-    avg_score: Optional[float] = None
+    avg_score: float | None = None
     trend: str = "stable"  # improving | declining | stable
 
 
@@ -521,15 +521,15 @@ class ReviewCardOut(BaseModel):
     answer: str = ""
     topic: str = "general"
     difficulty: str = "medium"
-    last_reviewed: Optional[datetime] = None
+    last_reviewed: datetime | None = None
     review_count: int = 0
-    next_review_at: Optional[datetime] = None
+    next_review_at: datetime | None = None
     created_at: datetime
 
 
 class DifficultyAdjustRequest(BaseModel):
     mode: str = ""
-    recent_scores: List[int] = Field(default_factory=list)
+    recent_scores: list[int] = Field(default_factory=list)
 
 
 class DifficultyAdjustResponse(BaseModel):
@@ -546,8 +546,8 @@ class InterviewMode(str, Enum):
 
 class InterviewStartRequest(BaseModel):
     cv_id: str
-    job_id: Optional[str] = None
-    job_description: Optional[str] = None
+    job_id: str | None = None
+    job_description: str | None = None
     mode: InterviewMode = InterviewMode.behavioural
     use_star: bool = True
     force: bool = False
@@ -580,14 +580,14 @@ class InterviewFeedback(BaseModel):
 
 class InterviewAnswerResponse(BaseModel):
     feedback: InterviewFeedback
-    next_question: Optional[str] = None
+    next_question: str | None = None
     done: bool = False
 
 
 class InterviewSessionListItem(BaseModel):
     id: str
     cv_id: str
-    job_id: Optional[str] = None
+    job_id: str | None = None
     job_title: str = ""
     company: str = ""
     mode: InterviewMode
@@ -596,8 +596,8 @@ class InterviewSessionListItem(BaseModel):
     updated_at: datetime
     question_count: int = 0
     answered_count: int = 0
-    overall_score: Optional[int] = None
-    share_token: Optional[str] = None
+    overall_score: int | None = None
+    share_token: str | None = None
 
 
 class InterviewMessageOut(BaseModel):
@@ -605,15 +605,15 @@ class InterviewMessageOut(BaseModel):
     session_id: str
     question: str
     answer: str = ""
-    feedback: Optional[InterviewFeedback] = None
+    feedback: InterviewFeedback | None = None
     created_at: datetime
-    answered_at: Optional[datetime] = None
+    answered_at: datetime | None = None
 
 
 class InterviewSessionDetail(InterviewSessionListItem):
     job_description: str = ""
-    summary: Optional[dict] = None
-    messages: List[InterviewMessageOut] = Field(default_factory=list)
+    summary: dict | None = None
+    messages: list[InterviewMessageOut] = Field(default_factory=list)
 
 
 # ─── Input validation schemas ────────────────────────────────────────────────
@@ -621,15 +621,15 @@ class InterviewSessionDetail(InterviewSessionListItem):
 class AnnouncementCreate(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
     type: str = Field(default="info", pattern=r"^(info|success|warning|error)$")
-    scheduled_at: Optional[datetime] = None
+    scheduled_at: datetime | None = None
     target_segment: str = Field(default="all", pattern=r"^(all|new_users|active_users|role:user|role:staff|role:admin)$")
 
 
 class AnnouncementUpdate(BaseModel):
-    text: Optional[str] = Field(None, min_length=1, max_length=2000)
-    type: Optional[str] = Field(None, pattern=r"^(info|success|warning|error)$")
-    scheduled_at: Optional[datetime] = None
-    target_segment: Optional[str] = Field(None, pattern=r"^(all|new_users|active_users|role:user|role:staff|role:admin)$")
+    text: str | None = Field(None, min_length=1, max_length=2000)
+    type: str | None = Field(None, pattern=r"^(info|success|warning|error)$")
+    scheduled_at: datetime | None = None
+    target_segment: str | None = Field(None, pattern=r"^(all|new_users|active_users|role:user|role:staff|role:admin)$")
 
 
 TARGET_SEGMENT_LABELS = {
@@ -645,34 +645,34 @@ TARGET_SEGMENT_LABELS = {
 class FeedbackSubmit(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     type: str = Field(default="other", pattern=r"^(rate|keep|add|remove|other)$")
-    rating: Optional[int] = Field(None, ge=1, le=5)
-    page_url: Optional[str] = None
+    rating: int | None = Field(None, ge=1, le=5)
+    page_url: str | None = None
 
 
 class AnalyticsEvent(BaseModel):
     event_type: str = Field(..., min_length=1, max_length=100)
-    event_data: Optional[dict] = None
-    page_url: Optional[str] = None
+    event_data: dict | None = None
+    page_url: str | None = None
 
 
 class ProfileUpdate(BaseModel):
-    email: Optional[EmailStr] = None
-    email_notifications: Optional[bool] = None
+    email: EmailStr | None = None
+    email_notifications: bool | None = None
 
 
 class ExportRequest(BaseModel):
-    cv_id: Optional[str] = Field(default=None, min_length=24, max_length=24)
+    cv_id: str | None = Field(default=None, min_length=24, max_length=24)
     format: str = Field(default="pdf", pattern=r"^(pdf|html|markdown)$")
-    theme: Optional[str] = None
-    html: Optional[str] = Field(None, max_length=5_000_000)
-    data: Optional[dict] = None
-    title: Optional[str] = Field(None, max_length=120)
-    username: Optional[str] = Field(None, max_length=30)
-    template: Optional[str] = None
+    theme: str | None = None
+    html: str | None = Field(None, max_length=5_000_000)
+    data: dict | None = None
+    title: str | None = Field(None, max_length=120)
+    username: str | None = Field(None, max_length=30)
+    template: str | None = None
 
 
 class ForgotUsernameRequest(BaseModel):
-    email: Optional[EmailStr] = None
+    email: EmailStr | None = None
 
 
 class UserRoleUpdate(BaseModel):
@@ -681,19 +681,19 @@ class UserRoleUpdate(BaseModel):
 
 # Email request/response models
 class EmailSendRequest(BaseModel):
-    to: str | List[str] = Field(..., min_length=1)
+    to: str | list[str] = Field(..., min_length=1)
     subject: str = Field(..., min_length=1, max_length=200)
-    html: Optional[str] = Field(None, max_length=500_000)
-    template_key: Optional[str] = None
-    variables: Optional[dict] = None
+    html: str | None = Field(None, max_length=500_000)
+    template_key: str | None = None
+    variables: dict | None = None
 
 
 class EmailBatchRequest(BaseModel):
-    to: List[str] = Field(..., min_length=1)
+    to: list[str] = Field(..., min_length=1)
     subject: str = Field(..., min_length=1, max_length=200)
-    html: Optional[str] = Field(None, max_length=500_000)
-    template_key: Optional[str] = None
-    variables: Optional[dict] = None
+    html: str | None = Field(None, max_length=500_000)
+    template_key: str | None = None
+    variables: dict | None = None
     batch_size: int = Field(default=50, ge=1, le=500)
     batch_interval_minutes: int = Field(default=15, ge=1, le=1440)
 
@@ -739,7 +739,7 @@ class CVSearchResult(BaseModel):
     id: str
     title: str
     owner_username: str
-    updated_at: Optional[str] = None
+    updated_at: str | None = None
 
 
 class JobSearchResult(BaseModel):
@@ -748,12 +748,12 @@ class JobSearchResult(BaseModel):
     company: str
     location: str
     source: str = "indeed"
-    posted_at: Optional[str] = None
+    posted_at: str | None = None
 
 
 class SearchResults(BaseModel):
-    cvs: List[CVSearchResult] = []
-    jobs: List[JobSearchResult] = []
+    cvs: list[CVSearchResult] = []
+    jobs: list[JobSearchResult] = []
 
 
 # ─── Comment & Suggestion models ─────────────────────────────────────────────
@@ -763,13 +763,13 @@ class CommentCreate(BaseModel):
     field_path: str = ""
     text: str = Field(..., min_length=1, max_length=2000)
     is_suggestion: bool = False
-    suggested_value: Optional[str] = Field(None, max_length=5000)
-    parent_id: Optional[str] = None
+    suggested_value: str | None = Field(None, max_length=5000)
+    parent_id: str | None = None
 
 
 class CommentUpdate(BaseModel):
-    text: Optional[str] = Field(None, min_length=1, max_length=2000)
-    resolved: Optional[bool] = None
+    text: str | None = Field(None, min_length=1, max_length=2000)
+    resolved: bool | None = None
 
 
 class CommentOut(BaseModel):
@@ -781,9 +781,9 @@ class CommentOut(BaseModel):
     username: str = ""
     text: str
     is_suggestion: bool = False
-    suggested_value: Optional[str] = None
+    suggested_value: str | None = None
     resolved: bool = False
-    parent_id: Optional[str] = None
+    parent_id: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -816,12 +816,12 @@ class SectionSuggestion(BaseModel):
     field: str = ""
     title: str
     description: str
-    suggested_change: Optional[str] = None
+    suggested_change: str | None = None
     priority: str = "medium"  # high | medium | low
 
 
 class SectionSuggestionsResponse(BaseModel):
-    suggestions: List[SectionSuggestion] = Field(default_factory=list)
+    suggestions: list[SectionSuggestion] = Field(default_factory=list)
 
 
 # ─── Tone Adjustment models ───────────────────────────────────────────────────
@@ -830,7 +830,7 @@ class ToneAdjustRequest(BaseModel):
     cv_data: CVData
     section: str
     tone: str = "professional"  # professional | concise | assertive | confident | moderate | enthusiastic
-    custom_instruction: Optional[str] = Field(None, max_length=500)
+    custom_instruction: str | None = Field(None, max_length=500)
 
 
 TONE_OPTIONS = [

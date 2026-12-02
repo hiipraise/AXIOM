@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, Request
-from app.database import get_db
-from app.middleware.auth import get_optional_user
-from app.models.schemas import SearchResults, CVSearchResult, JobSearchResult
-from app.limiter import limiter
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Request
+
+from app.database import get_db
+from app.limiter import limiter
+from app.middleware.auth import get_optional_user
+from app.models.schemas import CVSearchResult, JobSearchResult, SearchResults
 
 router = APIRouter()
 

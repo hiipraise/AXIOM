@@ -1,12 +1,14 @@
+from datetime import UTC, datetime, timezone
+from typing import Optional
+
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.utils.errors import not_found, forbidden
-from app.models.schemas import CommentCreate, CommentUpdate, CommentOut
+from app.models.schemas import CommentCreate, CommentOut, CommentUpdate
 from app.services.notification_service import create_notification
-from datetime import datetime, timezone
-from bson import ObjectId
-from typing import Optional
+from app.utils.errors import forbidden, not_found
 
 router = APIRouter()
 
@@ -44,7 +46,7 @@ async def create_comment(
     if not cv:
         raise not_found("CV")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     doc = {
         "cv_id": cv_id,
         "section": body.section,
@@ -93,8 +95,8 @@ async def create_comment(
 @router.get("/{cv_id}/comments", response_model=list[CommentOut])
 async def list_comments(
     cv_id: str,
-    section: Optional[str] = None,
-    resolved: Optional[bool] = None,
+    section: str | None = None,
+    resolved: bool | None = None,
     current_user=Depends(get_current_user),
     db=Depends(get_db),
 ):
@@ -132,7 +134,7 @@ async def update_comment(
     if str(doc["user_id"]) != str(current_user["_id"]) and current_user.get("role") not in ("staff", "admin", "superadmin"):
         raise forbidden("Cannot edit another user's comment")
 
-    updates: dict = {"updated_at": datetime.now(timezone.utc)}
+    updates: dict = {"updated_at": datetime.now(UTC)}
     if body.text is not None:
         updates["text"] = body.text.strip()
     if body.resolved is not None:

@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from docx import Document
-from docx.shared import Pt, Inches, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Pt, RGBColor
 
 from app.models.schemas import CVData
 

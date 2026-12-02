@@ -7,18 +7,17 @@ definition duplication across the prompt modules.
 """
 
 from app.prompts.cv_generation import (
+    ATS_RULES,
     BANNED_WORDS,
-    _banned_words_text,
+    BASE_SYSTEM_PROMPT,
     CAREER_LEVELS,
     INDUSTRIES,
-    OPTIMIZATION_RULES,
-    ATS_RULES,
-    _build_context_block,
-    BASE_SYSTEM_PROMPT,
     JSON_RESPONSE_RULE,
+    OPTIMIZATION_RULES,
     TEXT_RESPONSE_RULE,
+    _banned_words_text,
+    _build_context_block,
 )
-
 
 # ─── Review prompt — aggressive ───────────────────────────────────────────────
 
@@ -144,30 +143,55 @@ def review_system_prompt() -> str:
 # ─── Re-export from new modular prompts for backwards compatibility ────────
 # These imports allow existing code to continue working without changes
 
-from app.prompts.cv_generation import (
-    build_prompt as cv_build_prompt,
-    MODEL_NAME as CV_MODEL_NAME,
-    TEMPERATURE as CV_TEMPERATURE,
-    MAX_TOKENS as CV_MAX_TOKENS,
+from app.prompts.cover_letter import (
+    MAX_TOKENS as COVER_LETTER_MAX_TOKENS,
 )
-from app.prompts.interview import (
-    build_prompt as interview_build_prompt,
-    MODEL_NAME as INTERVIEW_MODEL_NAME,
-    TEMPERATURE as INTERVIEW_TEMPERATURE,
-    MAX_TOKENS as INTERVIEW_MAX_TOKENS,
+from app.prompts.cover_letter import (
+    MODEL_NAME as COVER_LETTER_MODEL_NAME,
+)
+from app.prompts.cover_letter import (
+    TEMPERATURE as COVER_LETTER_TEMPERATURE,
 )
 from app.prompts.cover_letter import (
     build_prompt as cover_letter_build_prompt,
-    MODEL_NAME as COVER_LETTER_MODEL_NAME,
-    TEMPERATURE as COVER_LETTER_TEMPERATURE,
-    MAX_TOKENS as COVER_LETTER_MAX_TOKENS,
+)
+from app.prompts.cv_generation import (
+    MAX_TOKENS as CV_MAX_TOKENS,
+)
+from app.prompts.cv_generation import (
+    MODEL_NAME as CV_MODEL_NAME,
+)
+from app.prompts.cv_generation import (
+    TEMPERATURE as CV_TEMPERATURE,
+)
+from app.prompts.cv_generation import (
+    build_prompt as cv_build_prompt,
+)
+from app.prompts.interview import (
+    MAX_TOKENS as INTERVIEW_MAX_TOKENS,
+)
+from app.prompts.interview import (
+    MODEL_NAME as INTERVIEW_MODEL_NAME,
+)
+from app.prompts.interview import (
+    TEMPERATURE as INTERVIEW_TEMPERATURE,
+)
+from app.prompts.interview import (
+    build_prompt as interview_build_prompt,
+)
+from app.prompts.review import (
+    MAX_TOKENS as REVIEW_MAX_TOKENS,
+)
+from app.prompts.review import (
+    MODEL_NAME as REVIEW_MODEL_NAME,
+)
+from app.prompts.review import (
+    TEMPERATURE as REVIEW_TEMPERATURE,
 )
 from app.prompts.review import (
     build_prompt as review_build_prompt,
-    MODEL_NAME as REVIEW_MODEL_NAME,
-    TEMPERATURE as REVIEW_TEMPERATURE,
-    MAX_TOKENS as REVIEW_MAX_TOKENS,
 )
+
 
 # Backwards-compatible aliases for existing code
 # Note: These use the old function signatures but delegate to new modules

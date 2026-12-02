@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import httpx
 from typing import Optional
+
+import httpx
 
 from app.config import settings
 
@@ -45,9 +46,9 @@ def _make_request(payload: dict) -> dict:
 def send_email(
     to: str | list[str],
     subject: str,
-    html: Optional[str] = None,
-    template_key: Optional[str] = None,
-    variables: Optional[dict] = None,
+    html: str | None = None,
+    template_key: str | None = None,
+    variables: dict | None = None,
 ) -> dict:
     """Send a single email or multiple emails."""
     payload = {
@@ -75,9 +76,9 @@ def send_email(
 def send_email_batch(
     to: list[str],
     subject: str,
-    html: Optional[str] = None,
-    template_key: Optional[str] = None,
-    variables: Optional[dict] = None,
+    html: str | None = None,
+    template_key: str | None = None,
+    variables: dict | None = None,
     batch_size: int = 50,
     batch_interval_minutes: int = 15,
 ) -> dict:

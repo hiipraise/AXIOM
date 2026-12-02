@@ -4,11 +4,12 @@ OAuth service — Google and LinkedIn OAuth 2.0 helpers.
 Uses httpx (already installed) for all provider API calls.
 """
 
-from urllib.parse import urlencode
 import secrets
-import httpx
-from app.config import settings
+from urllib.parse import urlencode
 
+import httpx
+
+from app.config import settings
 
 # ─── Provider configurations ─────────────────────────────────────────────────
 

@@ -1,43 +1,45 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File
+import io
+import json
+import re
+from datetime import UTC, datetime, timezone
+
+import pdfplumber
+from bson import ObjectId
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+
 from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user
 from app.middleware.validation import valid_object_id
-from app.utils.errors import not_found, forbidden, bad_request, too_large, conflict
 from app.models.schemas import (
-    CVData,
-    CVCreate,
-    CVUpdate,
-    CVHistoryRequest,
-    AIPromptRequest,
     AIEditRequest,
-    JobMatchRequest,
-    CVReviewRequest,
-    OptimizeBulletsRequest,
-    KeywordGapRequest,
     AIInterviewRequest,
+    AIPromptRequest,
     CVAnalyticsCreate,
     CVAnalyticsEventOut,
     CVAnalyticsOut,
+    CVCreate,
+    CVData,
+    CVHistoryRequest,
     CVKeywordTrendOut,
-    SkillGapRequest,
-    SkillGapResponse,
+    CVReviewRequest,
+    CVUpdate,
+    JobMatchRequest,
+    KeywordGapRequest,
+    OptimizeBulletsRequest,
+    SectionSuggestion,
+    SectionSuggestionsResponse,
     SkillEndorsementCreate,
     SkillEndorsementOut,
-    SectionSuggestionsResponse,
-    SectionSuggestion,
+    SkillGapRequest,
+    SkillGapResponse,
     ToneAdjustRequest,
     ToneAdjustResponse,
 )
 from app.services import ai_service
 from app.services.ats_service import simulateATS
 from app.services.skill_market_service import fetch_market_data, find_courses
-from datetime import datetime, timezone
-from bson import ObjectId
-import pdfplumber
-import io
-import json
-import re
+from app.utils.errors import bad_request, conflict, forbidden, not_found, too_large
 
 MAGIC_PDF = b"%PDF"
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
@@ -131,7 +133,7 @@ def keyword_trends(events: list[dict], field: str) -> list[CVKeywordTrendOut]:
 
 @router.post("")
 async def create_cv(body: CVCreate, current_user=Depends(get_current_user), db=Depends(get_db)):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     base_slug = slugify(body.title)
     slug = None
     if body.is_public:
@@ -229,7 +231,7 @@ async def update_cv(body: CVUpdate, cv_id: str, current_user=Depends(get_current
         "owner_id": str(current_user["_id"]),
         "snapshot": cv["data"],
         "title": cv["title"],
-        "saved_at": datetime.now(timezone.utc),
+        "saved_at": datetime.now(UTC),
     })
     # Enforce 50 version limit - delete oldest entries beyond limit
     count = await db.cv_history.count_documents({"cv_id": cv_id})
@@ -239,7 +241,7 @@ async def update_cv(body: CVUpdate, cv_id: str, current_user=Depends(get_current
             ids = [doc["_id"] for doc in oldest]
             await db.cv_history.delete_many({"_id": {"$in": ids}})
 
-    updates = {"updated_at": datetime.now(timezone.utc)}
+    updates = {"updated_at": datetime.now(UTC)}
     if body.title is not None:
         updates["title"] = body.title
     if body.data is not None:
@@ -264,7 +266,7 @@ async def update_cv(body: CVUpdate, cv_id: str, current_user=Depends(get_current
     if body.page_count is not None:
         updates["page_count"] = body.page_count
     if body.template is not None:
-        updates["template"] = body.template    
+        updates["template"] = body.template
 
     await db.cvs.update_one({"_id": ObjectId(cv_id)}, {"$set": updates})
     updated = await db.cvs.find_one({"_id": ObjectId(cv_id)})
@@ -304,7 +306,7 @@ async def duplicate_cv(cv_id: str, current_user=Depends(get_current_user), db=De
         raise not_found("CV")
     if cv["owner_id"] != str(current_user["_id"]):
         raise forbidden("Access denied")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     new_doc = {
         "owner_id": str(current_user["_id"]),
         "owner_username": current_user["username"],
@@ -313,7 +315,7 @@ async def duplicate_cv(cv_id: str, current_user=Depends(get_current_user), db=De
         "is_public": False,
         "theme": cv.get("theme", "minimal"),
         "page_count": cv.get("page_count", 1),
-        "template": cv.get("template", "standard"), 
+        "template": cv.get("template", "standard"),
         "slug": None,
         "created_at": now,
         "updated_at": now,
@@ -366,13 +368,13 @@ async def restore_cv_version(
         "owner_id": str(current_user["_id"]),
         "snapshot": cv["data"],
         "title": cv["title"],
-        "saved_at": datetime.now(timezone.utc),
+        "saved_at": datetime.now(UTC),
     })
 
     # Apply the snapshot
     await db.cvs.update_one(
         {"_id": ObjectId(cv_id)},
-        {"$set": {"data": snapshot, "updated_at": datetime.now(timezone.utc)}},
+        {"$set": {"data": snapshot, "updated_at": datetime.now(UTC)}},
     )
 
     return {"restored": True, "title": history_doc.get("title")}
@@ -403,7 +405,7 @@ async def create_cv_analytics_event(body: CVAnalyticsCreate, cv_id: str, current
     cv = await db.cvs.find_one({"_id": ObjectId(cv_id)})
     if not cv or cv["owner_id"] != str(current_user["_id"]):
         raise forbidden("Access denied")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     doc = {
         "cv_id": cv_id,
         "owner_id": str(current_user["_id"]),
@@ -436,7 +438,7 @@ async def ai_chat(request: Request, body: AIPromptRequest, current_user=Depends(
         "feature": "chat",
         "success": True,
         "tokens_approx": tokens,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"response": result["response"], "usage": usage}
 
@@ -444,9 +446,10 @@ async def ai_chat(request: Request, body: AIPromptRequest, current_user=Depends(
 @router.post("/ai/chat/stream")
 @limiter.limit("20/minute")
 async def ai_chat_stream(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
-    from fastapi.responses import StreamingResponse
     import asyncio
-    
+
+    from fastapi.responses import StreamingResponse
+
     async def event_stream():
         loop = asyncio.get_event_loop()
         gen = ai_service.chat_with_ai_stream(
@@ -460,7 +463,7 @@ async def ai_chat_stream(request: Request, body: AIPromptRequest, current_user=D
                 yield event
             except StopIteration:
                 break
-    
+
     return StreamingResponse(
         event_stream(),
         media_type="text/event-stream",
@@ -483,7 +486,7 @@ async def ai_generate_summary(request: Request, body: AIPromptRequest, current_u
         "feature": "generate_summary",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"summary": summary}
 
@@ -499,7 +502,7 @@ async def ai_edit(request: Request, body: AIEditRequest, current_user=Depends(ge
         "feature": "edit",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"data": updated}
 
@@ -515,7 +518,7 @@ async def ai_match_job(request: Request, body: JobMatchRequest, current_user=Dep
         "feature": "match_job",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"data": updated}
 
@@ -533,7 +536,7 @@ async def ai_interview(request: Request, body: AIInterviewRequest, current_user=
         "feature": "interview",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"response": response}
 
@@ -550,7 +553,7 @@ async def ai_review(request: Request, body: CVReviewRequest, current_user=Depend
         "feature": "review",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return result
 
@@ -567,7 +570,7 @@ async def ai_optimize_bullets(request: Request, body: OptimizeBulletsRequest, cu
         "feature": "optimize_bullets",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return {"data": updated}
 
@@ -584,7 +587,7 @@ async def ai_keyword_gap(request: Request, body: KeywordGapRequest, current_user
         "feature": "keyword_gap",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return analysis
 
@@ -672,7 +675,7 @@ async def analyze_skill_gaps(request: Request, body: SkillGapRequest, current_us
         "feature": "skill_gap",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return SkillGapResponse(**analysis)
 
@@ -683,7 +686,7 @@ async def analyze_skill_gaps(request: Request, body: SkillGapRequest, current_us
 @limiter.limit("30/minute")
 async def create_skill_endorsement(request: Request, body: SkillEndorsementCreate, current_user=Depends(get_current_user), db=Depends(get_db)):
     """Endorse a skill (self-endorsement or peer endorsement)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     doc = {
         "user_id": str(current_user["_id"]),
         "skill": body.skill.strip().lower(),
@@ -808,7 +811,7 @@ async def ai_section_suggestions(request: Request, body: JobMatchRequest, curren
         "feature": "section_suggestions",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return SectionSuggestionsResponse(suggestions=[SectionSuggestion(**s) for s in suggestions])
 
@@ -828,7 +831,7 @@ async def ai_adjust_tone(request: Request, body: ToneAdjustRequest, current_user
         "feature": "adjust_tone",
         "success": True,
         "tokens_approx": 0,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return ToneAdjustResponse(**result)
 

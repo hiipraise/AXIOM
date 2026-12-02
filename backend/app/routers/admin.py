@@ -1,13 +1,15 @@
+from datetime import UTC, datetime, timedelta, timezone
+
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+
+from app.config import settings
 from app.database import get_db
-from app.middleware.auth import require_admin, require_staff, get_current_user
+from app.middleware.auth import get_current_user, require_admin, require_staff
 from app.middleware.validation import valid_object_id
 from app.models.schemas import UserRoleUpdate
-from app.utils.errors import not_found, forbidden, bad_request
 from app.services.auth_service import hash_password
-from app.config import settings
-from bson import ObjectId
-from datetime import datetime, timezone, timedelta
+from app.utils.errors import bad_request, forbidden, not_found
 
 router = APIRouter()
 
@@ -23,7 +25,7 @@ async def audit(db, actor_id: str, action: str, target: str, detail: dict | None
             "action":   action,
             "target":   target,
             "detail":   detail or {},
-            "ts":       datetime.now(timezone.utc),
+            "ts":       datetime.now(UTC),
         })
     except Exception:
         # TODO: pipe to an external logger (Sentry, stdout) in production
@@ -119,7 +121,7 @@ async def interview_stats(admin=Depends(require_staff), db=Depends(get_db)):
 @router.get("/engagement-stats")
 async def engagement_stats(admin=Depends(require_staff), db=Depends(get_db)):
     # Active users in last 30 days
-    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
     active_users = await db.page_events.distinct("user_id", {"ts": {"$gte": thirty_days_ago}})
     active_user_count = len([u for u in active_users if u])
 
@@ -253,8 +255,8 @@ async def delete_user(user_id: str, admin=Depends(require_admin), db=Depends(get
 @router.get("/ai-stats")
 async def ai_stats(admin=Depends(require_staff), db=Depends(get_db)):
     """AI call stats: daily volume, success/fail, token usage, feature breakdown."""
-    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
-    since_7d = datetime.now(timezone.utc) - timedelta(days=7)
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
+    since_7d = datetime.now(UTC) - timedelta(days=7)
 
     # Total AI events
     total_calls = await db.ai_events.count_documents({})
@@ -303,8 +305,8 @@ async def ai_stats(admin=Depends(require_staff), db=Depends(get_db)):
 @router.get("/security-stats")
 async def security_stats(admin=Depends(require_staff), db=Depends(get_db)):
     """Security event stats: failed logins, brute-force attempts, suspicious activity."""
-    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
-    since_7d = datetime.now(timezone.utc) - timedelta(days=7)
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
+    since_7d = datetime.now(UTC) - timedelta(days=7)
 
     # Failed logins
     failed_logins = await db.security_events.count_documents({"type": "failed_login"})
@@ -352,8 +354,8 @@ async def security_stats(admin=Depends(require_staff), db=Depends(get_db)):
 @router.get("/export-stats")
 async def export_stats(admin=Depends(require_staff), db=Depends(get_db)):
     """PDF export stats: daily volume, type breakdown, size trends."""
-    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
-    since_7d = datetime.now(timezone.utc) - timedelta(days=7)
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
+    since_7d = datetime.now(UTC) - timedelta(days=7)
 
     # Total exports
     total_exports = await db.export_events.count_documents({})
@@ -400,7 +402,7 @@ async def get_stats(admin=Depends(require_staff), db=Depends(get_db)):
     public_cvs        = await db.cvs.count_documents({"is_public": True})
     total_saved_jobs  = await db.saved_jobs.count_documents({})
     # Active users in last 30 days (via last_seen_at)
-    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+    thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
     active_users_30d = await db.users.count_documents({
         "is_active": True,
         "last_seen_at": {"$gte": thirty_days_ago},

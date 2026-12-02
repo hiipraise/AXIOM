@@ -1,9 +1,11 @@
 # app/services/auth_service.py
-from passlib.context import CryptContext
-from jose import JWTError, jwt
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Optional
 from uuid import uuid4
+
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+
 from app.config import settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -22,9 +24,9 @@ def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(_bcrypt_safe_secret(plain), hashed)
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (
+    expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.jwt_expire_minutes)
     )
     # Add unique JWT ID for revocation tracking
@@ -32,7 +34,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return jwt.encode(to_encode, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_token(token: str) -> Optional[dict]:
+def decode_token(token: str) -> dict | None:
     try:
         return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except JWTError:
@@ -42,7 +44,7 @@ def decode_token(token: str) -> Optional[dict]:
 async def revoke_token(db, jti: str) -> None:
     """Revoke a token by its jti. Expires after 24 hours via TTL index."""
     from datetime import datetime, timedelta, timezone
-    await db.revoked_tokens.insert_one({"jti": jti, "expires_at": datetime.now(timezone.utc) + timedelta(hours=24)})
+    await db.revoked_tokens.insert_one({"jti": jti, "expires_at": datetime.now(UTC) + timedelta(hours=24)})
 
 
 async def is_token_revoked(db, jti: str) -> bool:

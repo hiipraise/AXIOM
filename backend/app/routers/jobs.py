@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.database import get_db
-from app.limiter import limiter, DEFAULT_LIMIT, AI_LIMIT
+from app.limiter import AI_LIMIT, DEFAULT_LIMIT, limiter
 from app.middleware.auth import get_current_user, get_optional_user
 from app.models.schemas import (
     CoverLetterRequest,
@@ -20,7 +20,7 @@ router = APIRouter()
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @router.get("/search", response_model=JobSearchResponse)

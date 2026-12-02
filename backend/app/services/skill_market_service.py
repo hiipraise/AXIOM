@@ -4,13 +4,13 @@ Skill market data service — fetches real job listings from Adzuna for a target
 and extracts skill demand scores using TF-IDF keyword extraction.
 """
 
-import json
 import hashlib
+import json
 import logging
-import re
 import math
+import re
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any, Optional
 
 import httpx
@@ -239,17 +239,17 @@ STOP_WORDS = {
     "able", "about", "above", "across", "after", "again", "against",
     "all", "almost", "along", "also", "among", "another", "any", "anyone",
     "anything", "around", "because", "before", "behind", "below", "beneath",
-    "between", "beyond", "both", "but", "cannot", "cause", "certain", "each",
+    "between", "beyond", "both", "cannot", "cause", "certain", "each",
     "either", "else", "enough", "every", "everyone", "everything", "few",
-    "following", "for", "further", "get", "gets", "getting", "give", "given",
-    "gives", "going", "got", "had", "hardly", "here", "how", "however", "into",
+    "following", "further", "get", "gets", "getting", "give", "given",
+    "gives", "going", "got", "hardly", "here", "how", "however", "into",
     "its", "itself", "just", "keep", "keeps", "kept", "kind", "know", "known",
     "knows", "large", "largely", "last", "later", "latter", "least", "less",
     "let", "lets", "like", "likely", "long", "longer", "longest", "made",
-    "make", "makes", "making", "man", "many", "may", "maybe", "mean", "means",
-    "meant", "men", "might", "more", "most", "mostly", "much", "must", "name",
+    "make", "makes", "making", "man", "many", "maybe", "mean", "means",
+    "meant", "men", "more", "most", "mostly", "much", "must", "name",
     "named", "names", "namely", "near", "nearby", "nearly", "necessarily",
-    "necessary", "need", "needed", "needing", "needs", "neither", "never",
+    "necessary", "needed", "needing", "needs", "neither", "never",
     "nevertheless", "new", "newer", "newest", "next", "no", "nobody", "none",
     "nor", "normally", "not", "nothing", "now", "nowhere", "number", "numbers",
     "off", "often", "old", "older", "oldest", "once", "one", "only", "onto",
@@ -261,31 +261,30 @@ STOP_WORDS = {
     "really", "reason", "reasons", "regarding", "regardless", "regards",
     "right", "rights", "said", "same", "saw", "say", "saying", "says",
     "second", "seconds", "see", "seem", "seemed", "seeming", "seems", "seen",
-    "sees", "several", "shall", "she", "should", "show", "showed", "showing",
+    "sees", "several", "she", "show", "showed", "showing",
     "shows", "side", "sides", "since", "small", "smaller", "smallest", "some",
     "somebody", "somehow", "someone", "something", "sometime", "sometimes",
     "somewhat", "somewhere", "soon", "special", "still", "stop", "such",
     "sure", "take", "taken", "takes", "taking", "tell", "tells", "than",
-    "that", "the", "their", "them", "themselves", "then", "there", "thereby",
+    "that", "their", "them", "themselves", "then", "there", "thereby",
     "therefore", "therein", "thereof", "thereon", "thereto", "thereupon",
     "these", "they", "thing", "things", "think", "thinks", "third", "this",
     "those", "though", "thought", "thoughts", "three", "through", "throughout",
-    "thru", "thus", "to", "today", "together", "too", "top", "toward",
+    "thru", "thus", "today", "together", "too", "top", "toward",
     "towards", "try", "tried", "tries", "trying", "turn", "turned", "turning",
     "turns", "two", "under", "unless", "until", "up", "upon", "us", "use",
     "used", "uses", "using", "usually", "value", "values", "various", "very",
     "via", "view", "views", "want", "wants", "way", "ways", "well", "wells",
-    "went", "were", "what", "whatever", "when", "whenever", "where",
+    "went", "what", "whatever", "when", "whenever", "where",
     "whereafter", "whereas", "whereby", "wherein", "whereupon", "wherever",
     "whether", "which", "while", "who", "whoever", "whole", "whom", "whose",
-    "why", "will", "with", "within", "without", "work", "worked", "working",
-    "works", "would", "year", "years", "yes", "yet",
+    "why", "within", "without", "work", "worked", "working",
+    "works", "year", "years", "yes", "yet",
     # Role-specific filler
     "looking", "hiring", "join", "team", "role", "position", "job", "candidate",
     "company", "client", "customer", "experience", "skills", "qualifications",
     "responsibilities", "requirements", "preferred", "minimum", "including",
-    "including", "etc", "also", "well", "able", "within", "using", "across",
-    "per", "via", "along", "among", "throughout", "etc",
+    "etc",
 }
 
 
@@ -394,7 +393,7 @@ async def fetch_market_data(
     cached = await db.skill_market_cache.find_one({"cache_key": cache_key}) if db is not None else None
     if cached:
         expires_at = cached.get("expires_at")
-        if expires_at and expires_at > datetime.now(timezone.utc):
+        if expires_at and expires_at > datetime.now(UTC):
             logger.info(f"Market data cache hit for '{target_role}'")
             cached["_source"] = "cache"
             return {k: v for k, v in cached.items() if k != "_id"}
@@ -448,7 +447,7 @@ async def fetch_market_data(
 
     # Cache for 1 hour
     try:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         await db.skill_market_cache.update_one(
             {"cache_key": cache_key},
             {"$set": {

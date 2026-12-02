@@ -1,8 +1,10 @@
+from datetime import UTC, datetime, timezone
+
 from fastapi import APIRouter, Depends
+
 from app.database import get_db
 from app.middleware.auth import get_optional_user, require_staff
 from app.models.schemas import FeedbackSubmit
-from datetime import datetime, timezone
 
 router = APIRouter()
 
@@ -15,7 +17,7 @@ async def submit_feedback(body: FeedbackSubmit, db=Depends(get_db), user=Depends
         "message": body.message.strip(),
         "page":    body.page_url or "",
         "user_id": str(user["_id"]) if user else None,
-        "ts":      datetime.now(timezone.utc),
+        "ts":      datetime.now(UTC),
     }
     await db.feedback.insert_one(doc)
     return {"ok": True}

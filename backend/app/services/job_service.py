@@ -4,14 +4,14 @@ import asyncio
 import hashlib
 import json
 import re as _re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any, Optional
 
 import httpx
 
 from app.config import settings
-from app.models.schemas import JobResult, SourceHealth
 from app.lib.nigeria_states import NIGERIA_STATES
+from app.models.schemas import JobResult, SourceHealth
 
 # Cache TTLs: 30 min for external API, 5 min for Proofwright internal
 EXTERNAL_TTL_MINUTES = 30
@@ -20,7 +20,7 @@ DEFAULT_PER_PAGE = 20
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _strip_html(raw: str) -> str:
@@ -93,7 +93,7 @@ def _matches_region(job: JobResult, region: str) -> bool:
 
 def _parse_datetime(value: Any) -> datetime:
     if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
     if not value:
         return _now()
     text = str(value).replace("Z", "+00:00")
@@ -101,7 +101,7 @@ def _parse_datetime(value: Any) -> datetime:
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return _now()
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def _search_cache_key(query: dict[str, Any]) -> str:
@@ -111,8 +111,8 @@ def _search_cache_key(query: dict[str, Any]) -> str:
 
 async def _fetch_json(
     url: str,
-    params: Optional[dict[str, Any]] = None,
-    headers: Optional[dict[str, str]] = None,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     async with httpx.AsyncClient(timeout=20.0, headers=headers) as client:
         response = await client.get(url, params=params)
@@ -122,7 +122,7 @@ async def _fetch_json(
 
 # ── Adzuna UK (global) ────────────────────────────────────────────────────────
 
-async def _search_adzuna(query: str, location: str, remote: Optional[bool]) -> list[JobResult]:
+async def _search_adzuna(query: str, location: str, remote: bool | None) -> list[JobResult]:
     if not settings.adzuna_app_id or not settings.adzuna_app_key:
         return []
 
@@ -190,7 +190,7 @@ async def _search_adzuna(query: str, location: str, remote: Optional[bool]) -> l
 async def _search_adzuna_nigeria(
     query: str,
     nigeria_state: str = "",
-    remote: Optional[bool] = None,
+    remote: bool | None = None,
 ) -> list[JobResult]:
     """
     Search Adzuna's Nigeria endpoint.
@@ -268,7 +268,7 @@ async def _search_adzuna_nigeria(
 
 # ── Remotive ──────────────────────────────────────────────────────────────────
 
-async def _search_remotive(query: str, location: str, remote: Optional[bool]) -> list[JobResult]:
+async def _search_remotive(query: str, location: str, remote: bool | None) -> list[JobResult]:
     try:
         payload = await _fetch_json(
             "https://remotive.com/api/remote-jobs", params={"search": query}
@@ -308,7 +308,7 @@ async def _search_remotive(query: str, location: str, remote: Optional[bool]) ->
 
 # ── Arbeitnow ─────────────────────────────────────────────────────────────────
 
-async def _search_arbeitnow(query: str, location: str, remote: Optional[bool]) -> list[JobResult]:
+async def _search_arbeitnow(query: str, location: str, remote: bool | None) -> list[JobResult]:
     try:
         payload = await _fetch_json(
             "https://www.arbeitnow.com/api/job-board-api", params={"search": query}
@@ -349,7 +349,7 @@ async def _search_arbeitnow(query: str, location: str, remote: Optional[bool]) -
 # ── Jobicy ────────────────────────────────────────────────────────────────────
 
 async def _search_jobicy(
-    query: str, location: str, remote: Optional[bool], region: str = ""
+    query: str, location: str, remote: bool | None, region: str = ""
 ) -> list[JobResult]:
     params: dict[str, Any] = {"count": DEFAULT_PER_PAGE}
     geo = _region_geo(region, location)
@@ -373,7 +373,7 @@ async def _search_jobicy_with_params(params: dict[str, Any]) -> list[JobResult]:
     return _parse_jobicy_response(payload, None, "")
 
 
-def _parse_jobicy_response(payload: dict, remote: Optional[bool], location: str) -> list[JobResult]:
+def _parse_jobicy_response(payload: dict, remote: bool | None, location: str) -> list[JobResult]:
     jobs: list[JobResult] = []
     for item in payload.get("jobs", []):
         title = _normalize_text(item.get("jobTitle") or item.get("title"))
@@ -411,7 +411,7 @@ def _parse_jobicy_response(payload: dict, remote: Optional[bool], location: str)
 async def search_jobs(
     query: str = "",
     location: str = "",
-    remote: Optional[bool] = None,
+    remote: bool | None = None,
     region: str = "",
     nigeria_state: str = "",
 ) -> tuple[list[JobResult], SourceHealth]:
@@ -465,7 +465,7 @@ async def search_jobs(
     failed = 0
     sources_with_results: list[str] = []
 
-    for (source_name, _), batch in zip(source_tasks, batches):
+    for (source_name, _), batch in zip(source_tasks, batches, strict=False):
         if isinstance(batch, Exception):
             failed += 1
             continue
@@ -511,14 +511,14 @@ async def search_jobs(
 
 # ── Cache helpers ─────────────────────────────────────────────────────────────
 
-async def fetch_cached_search(db, cache_key: str) -> Optional[dict[str, Any]]:
+async def fetch_cached_search(db, cache_key: str) -> dict[str, Any] | None:
     now = _now()
     cached = await db.job_cache.find_one({"cache_key": cache_key})
     if not cached:
         return None
     expires_at = cached.get("expires_at")
     if expires_at and expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
     if not expires_at or now >= expires_at:
         await db.job_cache.delete_one({"cache_key": cache_key})
         return None
@@ -569,7 +569,7 @@ async def cache_search_results(
 def make_search_cache_key(
     query: str,
     location: str,
-    remote: Optional[bool],
+    remote: bool | None,
     page: int,
     per_page: int,
     region: str = "",

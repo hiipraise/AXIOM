@@ -1,11 +1,12 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
-from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from app.services.auth_service import decode_token, is_token_revoked
-from app.database import get_db
 from bson import ObjectId
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.database import get_db
+from app.services.auth_service import decode_token, is_token_revoked
 
 COOKIE_NAME = "axiom_token"
 bearer      = HTTPBearer(auto_error=False)
@@ -26,7 +27,7 @@ async def _touch_last_seen(db, user_id: ObjectId) -> None:
     try:
         await db.users.update_one(
             {"_id": user_id},
-            {"$set": {"last_seen_at": datetime.now(timezone.utc)}},
+            {"$set": {"last_seen_at": datetime.now(UTC)}},
         )
     except Exception:
         pass

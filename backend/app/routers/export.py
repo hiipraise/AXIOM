@@ -1,19 +1,21 @@
+import io
 import logging
+import re
+from datetime import UTC, datetime, timezone
+
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+
+from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.middleware.validation import valid_object_id
-from app.services.pdf_service import generate_pdf
+from app.models.schemas import CVData, ExportRequest
 from app.services.docx_export import generate_docx, generate_plain_text
 from app.services.html_pdf import html_to_pdf
-from app.models.schemas import CVData, ExportRequest
-from app.config import settings
-from app.utils.errors import not_found, forbidden, bad_request, too_large
-from bson import ObjectId
-from datetime import datetime, timezone
-import io
-import re
+from app.services.pdf_service import generate_pdf
+from app.utils.errors import bad_request, forbidden, not_found, too_large
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -48,7 +50,7 @@ async def export_html_pdf(body: ExportRequest, current_user=Depends(get_current_
         "user_id": str(current_user["_id"]),
         "type": "html-pdf",
         "size_bytes": len(pdf_bytes),
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
@@ -106,7 +108,7 @@ async def _get_or_create_pdf(
     enforce_pdf_size_limit(pdf_bytes)
 
     # Store in cache (expire after 1 hour)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     from datetime import timedelta
     await db.pdf_cache.update_one(
         {"cache_key": cache_key},
@@ -157,7 +159,7 @@ async def export_pdf(
         "size_bytes": len(pdf_bytes),
         "cached": _cached,
         "pdfa": pdfa,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
 
     fname_suffix = "-pdfa" if pdfa else ""
@@ -196,7 +198,7 @@ async def export_public_pdf(
         "size_bytes": len(pdf_bytes),
         "cached": _cached,
         "pdfa": pdfa,
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
 
     fname_suffix = "-pdfa" if pdfa else ""
@@ -344,7 +346,7 @@ async def export_cv(
             "user_id": str(current_user["_id"]),
             "type": "cv-docx",
             "size_bytes": len(docx_bytes),
-            "ts": datetime.now(timezone.utc),
+            "ts": datetime.now(UTC),
         })
         return StreamingResponse(
             io.BytesIO(docx_bytes),
@@ -366,7 +368,7 @@ async def export_cv(
             "user_id": str(current_user["_id"]),
             "type": "cv-txt",
             "size_bytes": len(text_bytes),
-            "ts": datetime.now(timezone.utc),
+            "ts": datetime.now(UTC),
         })
         return StreamingResponse(
             io.BytesIO(text_bytes),
@@ -392,7 +394,7 @@ async def export_cv(
         "user_id": str(current_user["_id"]),
         "type": "cv-pdf",
         "size_bytes": len(pdf_bytes),
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
@@ -437,7 +439,7 @@ async def export_public_cv(
             "user_id": cv["owner_id"],
             "type": "public-docx",
             "size_bytes": len(docx_bytes),
-            "ts": datetime.now(timezone.utc),
+            "ts": datetime.now(UTC),
         })
         return StreamingResponse(
             io.BytesIO(docx_bytes),
@@ -459,7 +461,7 @@ async def export_public_cv(
             "user_id": cv["owner_id"],
             "type": "public-txt",
             "size_bytes": len(text_bytes),
-            "ts": datetime.now(timezone.utc),
+            "ts": datetime.now(UTC),
         })
         return StreamingResponse(
             io.BytesIO(text_bytes),
@@ -485,7 +487,7 @@ async def export_public_cv(
         "user_id": cv["owner_id"],
         "type": "public-pdf",
         "size_bytes": len(pdf_bytes),
-        "ts": datetime.now(timezone.utc),
+        "ts": datetime.now(UTC),
     })
     return StreamingResponse(
         io.BytesIO(pdf_bytes),

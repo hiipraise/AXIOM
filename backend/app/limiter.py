@@ -1,10 +1,11 @@
+from typing import Optional
+
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from starlette.requests import Request
-from typing import Optional
 
 
-def get_user_key(request: Request) -> Optional[str]:
+def get_user_key(request: Request) -> str | None:
     """Rate limit key: user ID from JWT if authenticated, otherwise IP."""
     # Try to get user ID from JWT claims in Authorization header
     auth_header = request.headers.get("authorization", "")

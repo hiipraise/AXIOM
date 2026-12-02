@@ -1,40 +1,63 @@
 # app/services/ai_service.py
+import asyncio
 import json
 import logging
-import asyncio
 from functools import lru_cache
 from typing import Optional
 
-from groq import Groq, APIError, AuthenticationError, APIConnectionError, RateLimitError
 from fastapi import HTTPException
-
-from app.utils.errors import service_unavailable, bad_request
+from groq import APIConnectionError, APIError, AuthenticationError, Groq, RateLimitError
 
 from app.config import settings
-from app.prompts.cv_generation import (
-    build_prompt as cv_build_prompt,
-    MODEL_NAME as CV_MODEL_NAME,
-    TEMPERATURE as CV_TEMPERATURE,
-    MAX_TOKENS as CV_MAX_TOKENS,
+from app.prompts.cover_letter import (
+    MAX_TOKENS as COVER_LETTER_MAX_TOKENS,
 )
-from app.prompts.interview import (
-    build_prompt as interview_build_prompt,
-    MODEL_NAME as INTERVIEW_MODEL_NAME,
-    TEMPERATURE as INTERVIEW_TEMPERATURE,
-    MAX_TOKENS as INTERVIEW_MAX_TOKENS,
+from app.prompts.cover_letter import (
+    MODEL_NAME as COVER_LETTER_MODEL_NAME,
+)
+from app.prompts.cover_letter import (
+    TEMPERATURE as COVER_LETTER_TEMPERATURE,
 )
 from app.prompts.cover_letter import (
     build_prompt as cover_letter_build_prompt,
-    MODEL_NAME as COVER_LETTER_MODEL_NAME,
-    TEMPERATURE as COVER_LETTER_TEMPERATURE,
-    MAX_TOKENS as COVER_LETTER_MAX_TOKENS,
+)
+from app.prompts.cv_generation import (
+    MAX_TOKENS as CV_MAX_TOKENS,
+)
+from app.prompts.cv_generation import (
+    MODEL_NAME as CV_MODEL_NAME,
+)
+from app.prompts.cv_generation import (
+    TEMPERATURE as CV_TEMPERATURE,
+)
+from app.prompts.cv_generation import (
+    build_prompt as cv_build_prompt,
+)
+from app.prompts.interview import (
+    MAX_TOKENS as INTERVIEW_MAX_TOKENS,
+)
+from app.prompts.interview import (
+    MODEL_NAME as INTERVIEW_MODEL_NAME,
+)
+from app.prompts.interview import (
+    TEMPERATURE as INTERVIEW_TEMPERATURE,
+)
+from app.prompts.interview import (
+    build_prompt as interview_build_prompt,
+)
+from app.prompts.review import (
+    MAX_TOKENS as REVIEW_MAX_TOKENS,
+)
+from app.prompts.review import (
+    MODEL_NAME as REVIEW_MODEL_NAME,
+)
+from app.prompts.review import (
+    TEMPERATURE as REVIEW_TEMPERATURE,
 )
 from app.prompts.review import (
     build_prompt as review_build_prompt,
-    MODEL_NAME as REVIEW_MODEL_NAME,
-    TEMPERATURE as REVIEW_TEMPERATURE,
-    MAX_TOKENS as REVIEW_MAX_TOKENS,
 )
+from app.utils.errors import bad_request, service_unavailable
 
 logger = logging.getLogger(__name__)
 MODEL_NAME = settings.groq_model
@@ -170,7 +193,7 @@ def _cv_context(cv_data: dict) -> str:
 
 async def chat_with_ai(
     message: str,
-    cv_data: Optional[dict] = None,
+    cv_data: dict | None = None,
     context: str = "",
 ) -> dict:
     """Chat with AI — returns {"response": str, "usage": {"prompt_tokens": int, "completion_tokens": int, "total_tokens": int}}."""
@@ -201,7 +224,7 @@ async def chat_with_ai(
 
 def chat_with_ai_stream(
     message: str,
-    cv_data: Optional[dict] = None,
+    cv_data: dict | None = None,
     context: str = "",
 ):
     """
@@ -282,7 +305,7 @@ Return ONLY the summary text as plain text. No markdown."""
 async def improve_cv_section(
     instruction: str,
     cv_data: dict,
-    section: Optional[str] = None,
+    section: str | None = None,
 ) -> dict:
     ctx = _cv_context(cv_data)
     section_hint = f" Focus on the '{section}' section." if section else ""
@@ -385,7 +408,7 @@ Return ONLY valid JSON. No markdown, no explanation."""
 async def interview_user(
     message: str,
     conversation_history: list,
-    cv_data: Optional[dict] = None,
+    cv_data: dict | None = None,
     career_level: str = "",
     industry: str = "",
     target_role: str = "",
@@ -998,7 +1021,7 @@ async def adjust_interview_difficulty(
 async def analyze_skill_gaps(
     cv_data: dict,
     target_role: str,
-    market_data: Optional[dict] = None,
+    market_data: dict | None = None,
 ) -> dict:
     """Analyze skill gaps for a target role and generate learning roadmap.
     

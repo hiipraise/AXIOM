@@ -3,13 +3,15 @@ Analytics router — tracks page views and sessions, exposes aggregated
 data to admin users. No personal data stored; all events are anonymous
 beyond the user_id (which is optional).
 """
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, Request
+
+from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_optional_user, require_staff
-from app.config import settings
 from app.models.schemas import AnalyticsEvent
-from datetime import datetime, timezone, timedelta
-from collections import defaultdict
 
 router = APIRouter()
 IS_PROD = settings.env.lower() == "production"
@@ -30,7 +32,7 @@ async def track_event(body: AnalyticsEvent, request: Request, db=Depends(get_db)
         "referrer":   body.event_data.get("referrer", "") if body.event_data else "",
         "session_id":  body.event_data.get("session_id", "") if body.event_data else "",
         "user_id":    str(user["_id"]) if user else None,
-        "ts":         datetime.now(timezone.utc),
+        "ts":         datetime.now(UTC),
     }
     await db.page_events.insert_one(event)
     return {"ok": True}
@@ -47,7 +49,7 @@ async def track_page_event(body: AnalyticsEvent, db=Depends(get_db), user=Depend
         "announcement_id": body.event_data.get("announcement_id") if body.event_data else None,
         "session_id":    body.event_data.get("session_id", "") if body.event_data else "",
         "user_id":       str(user["_id"]) if user else None,
-        "ts":            datetime.now(timezone.utc),
+        "ts":            datetime.now(UTC),
     }
     # Store all event types for analytics
     await db.page_events.insert_one(event)
@@ -57,7 +59,7 @@ async def track_page_event(body: AnalyticsEvent, db=Depends(get_db), user=Depend
 # ─── Admin queries ────────────────────────────────────────────────────────────
 
 def _since(days: int):
-    return datetime.now(timezone.utc) - timedelta(days=days)
+    return datetime.now(UTC) - timedelta(days=days)
 
 
 @router.get("/overview")

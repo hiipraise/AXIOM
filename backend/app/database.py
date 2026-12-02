@@ -1,9 +1,12 @@
+import logging
+from datetime import UTC
+
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ASCENDING, DESCENDING
+
 from app.config import settings
-from app.utils.errors import service_unavailable
 from app.services.auth_service import hash_password
-import logging
+from app.utils.errors import service_unavailable
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +129,7 @@ async def init_admin():
             "password_hash": hash_password(settings.admin_password),
             "role": "superadmin",
             "must_change_password": True,
-            "created_at": datetime.now(timezone.utc),
+            "created_at": datetime.now(UTC),
             "secret_question": None,
             "secret_answer_hash": None,
             "is_active": True,

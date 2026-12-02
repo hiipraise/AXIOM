@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Query
+from bson import ObjectId
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
 from app.config import settings
 from app.database import get_db
 from app.utils.errors import not_found
-from bson import ObjectId
 
 router = APIRouter()
 

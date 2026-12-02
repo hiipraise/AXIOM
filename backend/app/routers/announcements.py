@@ -1,15 +1,16 @@
 import asyncio
 import logging
+from datetime import UTC, datetime, timedelta, timezone
 
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+
 from app.database import get_db
 from app.middleware.auth import require_admin
 from app.middleware.validation import valid_object_id
-from app.models.schemas import AnnouncementCreate, AnnouncementUpdate, TARGET_SEGMENT_LABELS
+from app.models.schemas import TARGET_SEGMENT_LABELS, AnnouncementCreate, AnnouncementUpdate
 from app.services.notification_service import create_notification
 from app.utils.errors import bad_request
-from bson import ObjectId
-from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ router = APIRouter()
 
 def _segment_filter(segment: str) -> dict:
     """Return a MongoDB filter dict for the given target segment key."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if segment == "all":
         return {"is_active": True}
     if segment == "new_users":
@@ -80,7 +81,7 @@ async def _announcement_created(announcement: dict, db) -> None:
 
 async def _process_scheduled(db) -> None:
     """Activate any scheduled announcements whose time has come."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     scheduled = await db.announcements.find_one({
         "active": False,
         "scheduled_at": {"$lte": now, "$ne": None},
@@ -148,7 +149,7 @@ async def list_announcements(admin=Depends(require_admin), db=Depends(get_db)):
 
 @router.post("")
 async def create_announcement(body: AnnouncementCreate, admin=Depends(require_admin), db=Depends(get_db)):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     is_scheduled = body.scheduled_at is not None and body.scheduled_at > now
 
     doc: dict = {
@@ -185,7 +186,7 @@ async def update_announcement(ann_id: str, body: AnnouncementUpdate, admin=Depen
     if not existing:
         raise HTTPException(status_code=404, detail="Announcement not found")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     updates: dict = {"updated_at": now}
 
     if body.text is not None:
@@ -214,7 +215,7 @@ async def update_announcement(ann_id: str, body: AnnouncementUpdate, admin=Depen
 async def activate(ann_id: str, admin=Depends(require_admin), db=Depends(get_db)):
     if not ObjectId.is_valid(ann_id):
         raise HTTPException(status_code=400, detail="Invalid ID format")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     await db.announcements.update_many({}, {"$set": {"active": False}})
     await db.announcements.update_one({"_id": ObjectId(ann_id)}, {"$set": {
         "active": True, "scheduled_at": None, "scheduled_processed": True, "activated_at": now,

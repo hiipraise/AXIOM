@@ -13,11 +13,10 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Optional
 from dataclasses import dataclass, field
+from typing import Optional
 
 from app.models.schemas import CVData
-
 
 # Standard section header patterns that ATS typically recognize
 STANDARD_HEADERS = {
@@ -104,7 +103,7 @@ class ATSFlag:
     severity: str  # "error", "warning", "info"
     category: str  # e.g., "structure", "keyword", "format"
     message: str   # Human-readable message
-    details: Optional[str] = None
+    details: str | None = None
 
 
 @dataclass
@@ -152,8 +151,8 @@ STOP_WORDS: set[str] = {
     "this", "that", "these", "those", "it", "its", "we", "our", "they",
     "their", "you", "your", "he", "she", "him", "her", "his", "i", "me",
     "my", "experience", "work", "job", "role", "team", "company", "including",
-    "related", "across", "within", "based", "such", "well", "also", "etc",
-    "must", "every", "able", "use", "using", "used", "like", "including",
+    "related", "across", "within", "based", "well", "etc",
+    "every", "able", "use", "using", "used", "like",
 }
 
 # General-domain corpus for IDF estimation — simulates ~10k docs
@@ -364,7 +363,7 @@ def _checkSectionHeaders(cv_data: CVData) -> tuple[list[str], list[ATSFlag]]:
 
 def _checkKeywordDensity(
     text: str,
-    job_description: Optional[str]
+    job_description: str | None
 ) -> tuple[dict[str, float], list[dict], list[str], list[ATSFlag]]:
     """Check keyword density against a job description using TF-IDF scoring.
     Returns (keyword_density, matched_keywords_with_scores, missing_keywords, flags).
@@ -587,8 +586,8 @@ def _check_vendor_compatibility(
 
 def simulateATS(
     cv_data: CVData,
-    job_description: Optional[str] = None,
-    public_url: Optional[str] = None,
+    job_description: str | None = None,
+    public_url: str | None = None,
 ) -> ATSResult:
     """
     Simulate ATS parsing of a CV.
