@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Mail } from "lucide-react";
 import FeedbackWidget from "../FeedbackWidget";
 import ContactModal from "./ContactModal";
-import PoweredBy from "./PoweredBy";
 import { SPELLING_SEQUENCE, WORDMARK_WIDTH } from "../../lib/brand";
 
 const SEQUENCE = SPELLING_SEQUENCE;
@@ -48,7 +47,6 @@ export default function Footer() {
     <>
       {showContact && <ContactModal onClose={() => setShowContact(false)} />}
       <footer className="border-t border-ash-border">
-      <PoweredBy />
       <div className="px-5 py-8">
         <div className="mx-auto flex max-w-5xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
 

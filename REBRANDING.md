@@ -1,7 +1,7 @@
 # Rebranding guide
 
-The product was renamed **Proofwright → Proofwright**. This file records what has been
-centralised, what still needs a human, and what was deliberately left alone.
+This file records what has been centralised, what still needs a human, and what was
+deliberately left alone in the rename to **Proofwright**.
 
 ## Where the identity lives
 
@@ -9,7 +9,6 @@ centralised, what still needs a human, and what was deliberately left alone.
 | --- | --- | --- |
 | Web app | `frontend/src/lib/brand.ts` | name, wordmark, letters, product name, site URL, support email, logo, share image, spelling sequence |
 | API + email | `backend/app/brand.py` | `BRAND_NAME`, `PRODUCT_NAME`, `API_TITLE`, `API_SERVICE_LABEL`, `SUPPORT_EMAIL` |
-| Powered-by strip | `frontend/src/lib/techStack.tsx` | tool list, links, official icon paths and colours |
 | Static shell | `frontend/index.html` | `<title>`, meta, OG/Twitter tags, JSON-LD, boot animation — static HTML, cannot import the modules above |
 | Push worker | `frontend/public/sw.js` | notification title fallback |
 
@@ -86,21 +85,12 @@ identities. Renaming them would log every user out and orphan stored rows:
 - asset files still in use: `axiom(dark).png`, `axiom.png`, `axiom_bg.png`
   (abstract artwork with no wordmark), `why_axiom_dashboard.png`
 
-## "Powered by" strip — the legal position
+## "Powered by" strip — removed
 
-Shown at the bottom of the marketing site, listing the open-source stack with the
-official Simple Icons marks in their brand colours:
+A "Powered by" strip (open-source logos from Simple Icons plus text-only mentions
+for Groq, Adzuna, RapidAPI and Sendhiiv) existed on the marketing footer. It was
+removed at the product owner's request; no licence required the attribution.
 
-- **Nominative / descriptive use only.** It states a true fact — these are the
-  libraries and runtimes the product is built on — and links to each project.
-- **No implied endorsement.** The strip carries: *"All product names, logos and
-  brands are the property of their respective owners … No endorsement, sponsorship
-  or affiliation is implied."*
-- **Marks unaltered.** No recolouring beyond the official brand colour, no
-  distortion, no use as our own logo.
-- **Hosted providers (Groq, Adzuna, RapidAPI) are named in text, not with logos.**
-  Their brand guidelines are stricter about logo use by non-partners; add logos only
-  if you have written permission or a partnership that allows it.
-
-This is the standard, low-risk pattern (same as "Built with Next.js" footers). It is
-not legal advice — if the strip becomes prominent, have a lawyer glance at it.
+If it is ever restored, keep the original constraints: nominative use only, marks
+unmodified in their official colours, an explicit no-endorsement line, and no
+hosted-provider logos without that provider's written permission.
