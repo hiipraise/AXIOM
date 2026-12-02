@@ -14,7 +14,6 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Optional
 
 from app.models.schemas import CVData
 
@@ -384,7 +383,7 @@ def _checkKeywordDensity(
         if jd_tokens[i] not in STOP_WORDS or jd_tokens[i+1] not in STOP_WORDS:
             jd_bigrams.add(bigram)
 
-    unique_jd_terms = set(t for t in jd_tokens if t not in STOP_WORDS and len(t) > 2)
+    unique_jd_terms = {t for t in jd_tokens if t not in STOP_WORDS and len(t) > 2}
 
     # Compute TF-IDF scores for each JD keyword against the CV
     tfidf_scores = _compute_tfidf(text, unique_jd_terms)
@@ -492,7 +491,6 @@ def _check_vendor_compatibility(
     """Run compatibility checks for each known ATS vendor."""
     scores = []
     cv_lower = extracted_text.lower()
-    cv_tokens = _tokenize(extracted_text)
 
     for vendor_key, vendor in ATS_VENDORS.items():
         vendor_flags: list[ATSFlag] = []
@@ -629,7 +627,7 @@ def simulateATS(
     tfidf_scores = {}
     if job_description:
         jd_tokens = _tokenize(job_description)
-        unique_terms = set(t for t in jd_tokens if t not in STOP_WORDS and len(t) > 2)
+        unique_terms = {t for t in jd_tokens if t not in STOP_WORDS and len(t) > 2}
         tfidf_scores = _compute_tfidf(extracted_text, unique_terms)
         # Keep top 30
         tfidf_scores = dict(sorted(tfidf_scores.items(), key=lambda x: x[1], reverse=True)[:30])

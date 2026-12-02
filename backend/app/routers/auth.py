@@ -4,11 +4,10 @@ import logging
 import os
 import re
 import secrets
-from datetime import UTC, datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from starlette.responses import RedirectResponse, StreamingResponse
 
@@ -17,7 +16,6 @@ from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user
 from app.models.schemas import (
-    CVData,
     PasswordChange,
     ProfileUpdate,
     RecoverAccount,
@@ -189,11 +187,9 @@ async def register_with_cv(request: Request, body: RegisterWithCV, response: Res
             "created_at": datetime.now(UTC),
             "updated_at": datetime.now(UTC),
         }
-        cv_result = await db.cvs.insert_one(cv_payload)
-        cv_id = cv_result.inserted_id
+        await db.cvs.insert_one(cv_payload)
     except Exception as e:
         logger.warning(f"Failed to create CV during register-with-cv: {e}")
-        cv_id = None
 
     token = create_access_token({"sub": str(user_id)})
     set_auth_cookie(response, token)
@@ -478,7 +474,6 @@ async def oauth_callback(provider: str, code: str, state: str, request: Request,
         logger.warning(f"OAuth {provider} returned no email for user")
         return RedirectResponse(url=f"{settings.frontend_url}/login?error=no_email")
 
-    name = user_info.get("name", "") or user_info.get("given_name", "")
     oauth_id = user_info.get("sub", "")
 
     # Find existing user by email or create one
@@ -568,7 +563,7 @@ async def get_roadmap_progress(current_user=Depends(get_current_user), db=Depend
 @router.post("/roadmap-progress")
 async def update_roadmap_progress(body: RoadmapStepComplete, current_user=Depends(get_current_user), db=Depends(get_db)):
     """Mark a roadmap step as complete."""
-    from datetime import datetime, timezone
+    from datetime import datetime
     new_item = {"step_id": body.step_id, "completed_at": datetime.now(UTC)}
     await db.users.update_one(
         {"_id": current_user["_id"]},

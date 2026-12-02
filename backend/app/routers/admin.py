@@ -1,15 +1,13 @@
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import settings
 from app.database import get_db
-from app.middleware.auth import get_current_user, require_admin, require_staff
-from app.middleware.validation import valid_object_id
+from app.middleware.auth import require_admin, require_staff
 from app.models.schemas import UserRoleUpdate
-from app.services.auth_service import hash_password
-from app.utils.errors import bad_request, forbidden, not_found
+from app.utils.errors import forbidden, not_found
 
 router = APIRouter()
 

@@ -1,16 +1,14 @@
 import io
 import json
 import re
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 
 import pdfplumber
-from bson import ObjectId
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 
 from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user
-from app.middleware.validation import valid_object_id
 from app.models.schemas import (
     AIEditRequest,
     AIInterviewRequest,
@@ -39,7 +37,7 @@ from app.models.schemas import (
 from app.services import ai_service
 from app.services.ats_service import simulateATS
 from app.services.skill_market_service import fetch_market_data, find_courses
-from app.utils.errors import bad_request, conflict, forbidden, not_found, too_large
+from app.utils.errors import bad_request, forbidden, not_found, too_large
 
 MAGIC_PDF = b"%PDF"
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB

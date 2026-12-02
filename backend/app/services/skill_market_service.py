@@ -5,13 +5,12 @@ and extracts skill demand scores using TF-IDF keyword extraction.
 """
 
 import hashlib
-import json
 import logging
 import math
 import re
 from collections import Counter
-from datetime import UTC, datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 
@@ -369,13 +368,13 @@ async def fetch_market_data(
     max_jobs: int = 30,
 ) -> dict:
     """
-    Fetch real job market data for a target role.
-    
+    Fetch real job market data for a     target role.
+
     1. Search Adzuna for active job postings matching the target role
     2. Extract skill frequencies from job descriptions
     3. Return demand scores for each detected skill
-    4. Cache results for 1 hour to avoid hitting API limits
-    
+    4. Cache results for 1 hour to avoid hitting     API limits
+
     Returns: {
         "skill_demand": {"python": 85.3, "react": 72.1, ...},
         "total_jobs_analyzed": 25,

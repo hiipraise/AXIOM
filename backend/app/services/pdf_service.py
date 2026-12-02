@@ -21,8 +21,6 @@ import json
 import logging
 import traceback
 from collections.abc import Callable
-from datetime import UTC
-from typing import Optional
 
 import qrcode
 from reportlab.lib.colors import Color, HexColor, white
@@ -65,14 +63,14 @@ def _hc(h: str) -> Color:
     return HexColor(h)
 
 THEMES: dict[str, dict] = {
-    "minimal":    dict(accent=_hc("#0F172A"), text=_hc("#111827"), sec=_hc("#64748B"), line=_hc("#E2E8F0"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "classic":    dict(accent=_hc("#1E3A5F"), text=_hc("#1A1A1A"), sec=_hc("#4A4A4A"), line=_hc("#CBD5E1"), fn="Times-Roman", fb="Times-Bold"),
-    "sharp":      dict(accent=_hc("#DC2626"), text=_hc("#0F0F0F"), sec=_hc("#3F3F3F"), line=_hc("#E5E7EB"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "executive":  dict(accent=_hc("#111827"), text=_hc("#1F2937"), sec=_hc("#8B5E3C"), line=_hc("#E7D7CB"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "nordic":     dict(accent=_hc("#0F766E"), text=_hc("#0F172A"), sec=_hc("#475569"), line=_hc("#BEE3DB"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "terracotta": dict(accent=_hc("#C2410C"), text=_hc("#431407"), sec=_hc("#7C5E52"), line=_hc("#F1C9B6"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "forest":     dict(accent=_hc("#166534"), text=_hc("#1F2937"), sec=_hc("#4B5563"), line=_hc("#CFE9D6"), fn="Helvetica",   fb="Helvetica-Bold"),
-    "royal":      dict(accent=_hc("#4338CA"), text=_hc("#1E1B4B"), sec=_hc("#6B7280"), line=_hc("#D9D6FE"), fn="Times-Roman", fb="Times-Bold"),
+    "minimal":    {"accent": _hc("#0F172A"), "text": _hc("#111827"), "sec": _hc("#64748B"), "line": _hc("#E2E8F0"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "classic":    {"accent": _hc("#1E3A5F"), "text": _hc("#1A1A1A"), "sec": _hc("#4A4A4A"), "line": _hc("#CBD5E1"), "fn": "Times-Roman", "fb": "Times-Bold"},
+    "sharp":      {"accent": _hc("#DC2626"), "text": _hc("#0F0F0F"), "sec": _hc("#3F3F3F"), "line": _hc("#E5E7EB"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "executive":  {"accent": _hc("#111827"), "text": _hc("#1F2937"), "sec": _hc("#8B5E3C"), "line": _hc("#E7D7CB"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "nordic":     {"accent": _hc("#0F766E"), "text": _hc("#0F172A"), "sec": _hc("#475569"), "line": _hc("#BEE3DB"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "terracotta": {"accent": _hc("#C2410C"), "text": _hc("#431407"), "sec": _hc("#7C5E52"), "line": _hc("#F1C9B6"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "forest":     {"accent": _hc("#166534"), "text": _hc("#1F2937"), "sec": _hc("#4B5563"), "line": _hc("#CFE9D6"), "fn": "Helvetica",   "fb": "Helvetica-Bold"},
+    "royal":      {"accent": _hc("#4338CA"), "text": _hc("#1E1B4B"), "sec": _hc("#6B7280"), "line": _hc("#D9D6FE"), "fn": "Times-Roman", "fb": "Times-Bold"},
 }
 
 
@@ -398,10 +396,10 @@ def _tpl_atlas(c, cv, t: dict, public_url: str):
     MAIN_W  = PW - SIDE_W - MX - 10
 
     # Sidebar text theme (light on dark)
-    st = dict(
-        accent=white, text=white, sec=_hc("#BBBBBB"),
-        line=_hc("#FFFFFF40"), fn=t["fn"], fb=t["fb"],
-    )
+    st = {
+        "accent": white, "text": white, "sec": _hc("#BBBBBB"),
+        "line": _hc("#FFFFFF40"), "fn": t["fn"], "fb": t["fb"],
+    }
 
     def draw_sidebar_bg(canvas):
         """Full-page sidebar background — called on every page."""
@@ -516,7 +514,6 @@ def _tpl_horizon(c, cv, t: dict, public_url: str):
     # ── Optional summary strip ────────────────────────────────────────────────
     start_y = PH - HDR_H - 10
     if _ok(cv.summary):
-        sh = _text_h(cv.summary, t["fn"], 10, CW, ) + 16
         _hr(c, MX, start_y, CW, t["line"], 0.5)
         start_y -= 8
         start_y = _draw_text(c, cv.summary, t["fn"], 10, t["text"],
@@ -889,8 +886,8 @@ def cache_key_for_pdf(
     pdfa: bool = False,
     cv_updated_at: str = "",
 ) -> str:
-    """Generate a deterministic cache key for a PDF generation request.
-    
+    """Generate a deterministic cache key for a PDF generation     request.
+
     Includes cv_updated_at so the cache auto-invalidates when the CV content changes.
     """
     raw = json.dumps({
@@ -915,7 +912,6 @@ def make_pdfa(pdf_bytes: bytes) -> bytes:
     - Appropriate /Catalog version
     """
     try:
-        from datetime import datetime, timezone
         from io import BytesIO
 
         from PyPDF2 import PdfReader, PdfWriter
@@ -925,8 +921,6 @@ def make_pdfa(pdf_bytes: bytes) -> bytes:
 
         for page in reader.pages:
             writer.add_page(page)
-
-        now = datetime.now(UTC)
 
         # Add PDF/A-1b identification metadata
         writer.add_metadata({

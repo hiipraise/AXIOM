@@ -1,6 +1,5 @@
 # app/services/auth_service.py
-from datetime import UTC, datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from jose import JWTError, jwt
@@ -43,7 +42,7 @@ def decode_token(token: str) -> dict | None:
 
 async def revoke_token(db, jti: str) -> None:
     """Revoke a token by its jti. Expires after 24 hours via TTL index."""
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     await db.revoked_tokens.insert_one({"jti": jti, "expires_at": datetime.now(UTC) + timedelta(hours=24)})
 
 

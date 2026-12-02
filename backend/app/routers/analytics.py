@@ -3,8 +3,7 @@ Analytics router — tracks page views and sessions, exposes aggregated
 data to admin users. No personal data stored; all events are anonymous
 beyond the user_id (which is optional).
 """
-from collections import defaultdict
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import glob
 import os
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import aiofiles
 from bson import ObjectId
@@ -13,7 +12,6 @@ from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.models.schemas import (
-    DifficultyAdjustRequest,
     DifficultyAdjustResponse,
     InterviewAnswerRequest,
     InterviewAnswerResponse,
@@ -24,9 +22,6 @@ from app.models.schemas import (
     InterviewSessionListItem,
     InterviewStartRequest,
     InterviewStartResponse,
-    ReviewCardCreate,
-    ReviewCardDifficulty,
-    ReviewCardOut,
     ReviewCardRating,
 )
 from app.services import ai_service
@@ -540,7 +535,7 @@ async def list_all_review_cards(
     db=Depends(get_db),
 ):
     """Get ALL review cards (not just due) with optional topic and status filters.
-    
+
     - topic: filter by topic (partial match, case-insensitive)
     - status: 'due' (next_review_at <= now), 'upcoming' (next_review_at > now), 'reviewed' (last_reviewed is not None)
     """
@@ -605,7 +600,7 @@ async def get_interview_topics(
         mode = session.get("mode", "behavioural")
         mode_topic = topics_map.setdefault(mode, {"count": 0, "scores": []})
         mode_topic["count"] += len(messages)
-        if overall and isinstance(overall, (int, float)):
+        if overall and isinstance(overall, int | float):
             mode_topic["scores"].append((overall, session_ts))
 
         for msg in messages:

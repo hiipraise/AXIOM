@@ -1,8 +1,6 @@
 """DOCX and plain text export service for CVs."""
 import io
 import re
-from datetime import datetime, timezone
-from typing import Optional
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH

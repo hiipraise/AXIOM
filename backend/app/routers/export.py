@@ -1,7 +1,7 @@
 import io
 import logging
 import re
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,7 +10,6 @@ from fastapi.responses import StreamingResponse
 from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.middleware.validation import valid_object_id
 from app.models.schemas import CVData, ExportRequest
 from app.services.docx_export import generate_docx, generate_plain_text
 from app.services.html_pdf import html_to_pdf
@@ -42,7 +41,7 @@ async def export_html_pdf(body: ExportRequest, current_user=Depends(get_current_
         pdf_bytes = await html_to_pdf(html)
     except ValueError as e:
         raise bad_request(str(e))
-    except Exception as e:
+    except Exception:
         logger.exception("html-pdf generation failed")
         raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.")
     enforce_pdf_size_limit(pdf_bytes)
@@ -228,7 +227,7 @@ async def export_pdf_preview(body: dict, current_user=Depends(get_current_user),
             theme_name=theme, page_count=page_count, public_url="",
             template=template,
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.")
     enforce_pdf_size_limit(pdf_bytes)
     return StreamingResponse(

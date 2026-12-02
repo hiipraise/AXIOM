@@ -3,7 +3,6 @@ import asyncio
 import json
 import logging
 from functools import lru_cache
-from typing import Optional
 
 from fastapi import HTTPException
 from groq import APIConnectionError, APIError, AuthenticationError, Groq, RateLimitError
@@ -13,22 +12,10 @@ from app.prompts.cover_letter import (
     MAX_TOKENS as COVER_LETTER_MAX_TOKENS,
 )
 from app.prompts.cover_letter import (
-    MODEL_NAME as COVER_LETTER_MODEL_NAME,
-)
-from app.prompts.cover_letter import (
-    TEMPERATURE as COVER_LETTER_TEMPERATURE,
-)
-from app.prompts.cover_letter import (
     build_prompt as cover_letter_build_prompt,
 )
 from app.prompts.cv_generation import (
     MAX_TOKENS as CV_MAX_TOKENS,
-)
-from app.prompts.cv_generation import (
-    MODEL_NAME as CV_MODEL_NAME,
-)
-from app.prompts.cv_generation import (
-    TEMPERATURE as CV_TEMPERATURE,
 )
 from app.prompts.cv_generation import (
     build_prompt as cv_build_prompt,
@@ -37,27 +24,15 @@ from app.prompts.interview import (
     MAX_TOKENS as INTERVIEW_MAX_TOKENS,
 )
 from app.prompts.interview import (
-    MODEL_NAME as INTERVIEW_MODEL_NAME,
-)
-from app.prompts.interview import (
-    TEMPERATURE as INTERVIEW_TEMPERATURE,
-)
-from app.prompts.interview import (
     build_prompt as interview_build_prompt,
 )
 from app.prompts.review import (
     MAX_TOKENS as REVIEW_MAX_TOKENS,
 )
 from app.prompts.review import (
-    MODEL_NAME as REVIEW_MODEL_NAME,
-)
-from app.prompts.review import (
-    TEMPERATURE as REVIEW_TEMPERATURE,
-)
-from app.prompts.review import (
     build_prompt as review_build_prompt,
 )
-from app.utils.errors import bad_request, service_unavailable
+from app.utils.errors import service_unavailable
 
 logger = logging.getLogger(__name__)
 MODEL_NAME = settings.groq_model
@@ -114,7 +89,7 @@ async def _create_completion_with_retry(
             _log_failure("AuthenticationError", prompt_len, attempt)
             raise service_unavailable("AI service configuration error. Contact support.")
 
-        except RateLimitError as e:
+        except RateLimitError:
             # 429 — might succeed after backoff
             _log_failure("RateLimitError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -130,7 +105,7 @@ async def _create_completion_with_retry(
                 detail="AI service rate limit reached. Please try again shortly.",
             )
 
-        except APIConnectionError as e:
+        except APIConnectionError:
             # Network/transient errors — retry with backoff
             _log_failure("APIConnectionError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -143,7 +118,7 @@ async def _create_completion_with_retry(
                 continue
             raise service_unavailable("AI service temporarily unavailable. Please try again later.")
 
-        except APIError as e:
+        except APIError:
             # Catch-all for remaining Groq API errors (5xx, malformed responses, etc.)
             _log_failure("APIError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -769,7 +744,7 @@ Rules:
             adjusted = section_content
 
     # Serialize back to string if adjusted is a complex type
-    if isinstance(adjusted, (list, dict)):
+    if isinstance(adjusted, list | dict):
         adjusted = json.dumps(adjusted, indent=2) if isinstance(adjusted, list) else adjusted
 
     return {
@@ -1024,7 +999,7 @@ async def analyze_skill_gaps(
     market_data: dict | None = None,
 ) -> dict:
     """Analyze skill gaps for a target role and generate learning roadmap.
-    
+
     Args:
         cv_data: The user's CV data
         target_role: The target role to analyze against

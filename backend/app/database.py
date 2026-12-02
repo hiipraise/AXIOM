@@ -6,7 +6,6 @@ from pymongo import ASCENDING, DESCENDING
 
 from app.config import settings
 from app.services.auth_service import hash_password
-from app.utils.errors import service_unavailable
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +121,7 @@ async def setup_indexes():
 async def init_admin():
     existing = await db.users.find_one({"username": settings.admin_username})
     if not existing:
-        from datetime import datetime, timezone
+        from datetime import datetime
         admin_doc = {
             "username": settings.admin_username,
             "email": settings.admin_email,

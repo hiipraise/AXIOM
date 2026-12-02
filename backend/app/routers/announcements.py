@@ -1,16 +1,14 @@
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.database import get_db
 from app.middleware.auth import require_admin
-from app.middleware.validation import valid_object_id
-from app.models.schemas import TARGET_SEGMENT_LABELS, AnnouncementCreate, AnnouncementUpdate
+from app.models.schemas import AnnouncementCreate, AnnouncementUpdate
 from app.services.notification_service import create_notification
-from app.utils.errors import bad_request
 
 logger = logging.getLogger(__name__)
 

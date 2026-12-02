@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.limiter import limiter
-from app.middleware.auth import get_current_user, require_admin
+from app.middleware.auth import require_admin
 from app.models.schemas import EmailBatchRequest, EmailSendRequest, EmailSendResponse
 from app.services.email_service import (
     EmailServiceError,

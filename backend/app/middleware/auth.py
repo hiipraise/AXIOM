@@ -1,5 +1,5 @@
 import asyncio
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 from fastapi import Depends, HTTPException, Request
