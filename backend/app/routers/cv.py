@@ -36,6 +36,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 import pdfplumber
 import io
+import json
 import re
 
 MAGIC_PDF = b"%PDF"

@@ -23,6 +23,7 @@ from app.config import settings
 from app.database import connect_db, close_db, init_admin, ping_db
 from app.limiter import limiter
 from app.middleware.security_headers import SecurityHeadersMiddleware
+from app.utils.errors import service_unavailable
 from app.services.html_pdf import _close_browser as _close_playwright
 from app.routers import (
     admin,

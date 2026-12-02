@@ -10,15 +10,18 @@
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs Welcome" />
 </p>
 
-Zero-cliché, ATS-safe, AI-powered CV generator with job search and interview preparation.
+Zero-cliché, ATS-safe, AI-powered CV generator with job search, cover letters and interview preparation.
 
 ## Stack
-- **Frontend**: React + TypeScript + Tailwind CSS (Vite)
-- **Backend**: Python + FastAPI
-- **Database**: MongoDB
-- **AI**: Groq (Groq API + configurable model)
-- **PDF**: ReportLab + QR code verification
-- **Auth**: HTTP-only cookie JWT session (browser) + optional bearer token for mobile/non-cookie clients
+- **Frontend**: React 18 + TypeScript + Tailwind CSS (Vite), Zustand, TanStack Query, Axios
+- **Backend**: Python 3.10+ (Docker image uses 3.12) + FastAPI, all routes under `/api/v1`
+- **Database**: MongoDB 7 (Motor async driver)
+- **AI**: Groq chat completions (configurable model)
+- **PDF**: Playwright/Chromium HTML→PDF + ReportLab, QR verification, PDF/A option, DOCX/TXT export
+- **Auth**: HttpOnly cookie JWT session (browser) + optional bearer token for mobile/non-cookie clients
+
+**Integrating AXIOM into another web application?** See [INTEGRATION.md](INTEGRATION.md) for the
+headless API, reverse-proxy, embedding and public-CV integration models.
 
 ---
 
@@ -27,7 +30,7 @@ Zero-cliché, ATS-safe, AI-powered CV generator with job search and interview pr
 ### 1. Clone and configure
 ```bash
 cp .env.example .env
-# Edit .env — set GROQ_API_KEY at minimum
+# Edit .env — set GROQ_API_KEY, GROQ_MODEL, JWT_SECRET and the ADMIN_* values
 ```
 
 ### 2. Run with Docker Compose
@@ -38,12 +41,14 @@ docker-compose up --build
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
+- Health: http://localhost:8000/health
 
 ### 3. First login
-Super admin is created automatically on first boot:
-- **Username**: `hiipraise`
-- **Password**: `password123`
-- You will be prompted to change your password on first login.
+The super admin is created on first boot from `ADMIN_USERNAME` / `ADMIN_EMAIL` /
+`ADMIN_PASSWORD` and is flagged `must_change_password`. Change the password at first login.
+
+The database is not seeded by `mongo-init.js`; indexes and the admin user are created by the
+backend on startup.
 
 ---
 
@@ -53,9 +58,10 @@ Super admin is created automatically on first boot:
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp ../.env.example .env    # fill in values
+python -m playwright install chromium   # required for HTML→PDF export
+cp ../.env.example .env           # fill in values
 uvicorn main:app --reload --port 8000
 ```
 
@@ -66,27 +72,41 @@ npm install
 npm run dev
 ```
 
+Vite serves on `0.0.0.0:5173` and proxies `/api` to `VITE_API_URL` (default
+`http://localhost:8000`). The app itself calls `VITE_API_URL` directly with credentials, so that
+value must be the origin the browser can reach.
+
 ---
 
 ## Environment Variables
 
-Settings are loaded from `.env` (Pydantic settings). Key variables:
+Settings are loaded by Pydantic from `.env` (or process environment).
 
 | Variable | Description |
 |---|---|
-| `ENV` | `development` or `production` |
+| `ENV` | `development` or `production` (production enables HTTPS redirect, secure cookies and startup secret checks) |
 | `MONGO_URL` | MongoDB connection string |
-| `JWT_SECRET` | JWT signing secret (must be set explicitly for stable sessions in production) |
-| `GROQ_API_KEY` | Groq API key (required for AI features) |
-| `GROQ_MODEL` | Groq model name |
-| `FRONTEND_URL` | Base URL used for public/QR links in PDFs |
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins (or `*`) |
-| `ADMIN_USERNAME` | Initial super admin username |
-| `ADMIN_EMAIL` | Initial super admin email |
-| `ADMIN_PASSWORD` | Initial super admin password |
-| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Job provider keys (if enabled) |
-| `RAPIDAPI_KEY` / `RAPIDAPI_HOST` | Job provider keys (if enabled) |
+| `DB_NAME` | Database name (default `axiom`) |
+| `JWT_SECRET` | JWT signing secret. **Required in production**; in development a random per-process secret is generated, so sessions die on restart |
+| `JWT_EXPIRE_MINUTES` | Token lifetime, default `1440` (24 hours) |
+| `GROQ_API_KEY` | Groq API key (required for AI features, required in production) |
+| `GROQ_MODEL` | Groq model name (required — no default) |
+| `FRONTEND_URL` | Public frontend base URL, used for OAuth redirects, QR/public links and the sitemap |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins. Wildcards are rejected at startup; always list explicit origins |
+| `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Bootstrap super admin (password required in production) |
+| `MEDIA_DIR` | Directory for interview recordings (default `media`, mount a volume in production) |
+| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Adzuna job provider keys (optional) |
+| `RAPIDAPI_KEY` / `RAPIDAPI_HOST` | RapidAPI job provider keys (optional) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth login (optional) |
+| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | LinkedIn OAuth login (optional) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_CLAIM_EMAIL` | Web push keys (optional) |
+| `SENDHIIV_API_KEY` / `SENDHIIV_FROM_ADDRESS` / `SENDHIIV_FROM_NAME` | Admin email sending (optional) |
+| `VITE_API_URL` | Frontend build/runtime API origin |
+| `VITE_FORMSPREE_ENDPOINT` | Landing-page contact form endpoint (optional) |
+| `VITE_VAPID_PUBLIC_KEY` | Public VAPID key exposed to the browser |
 
+OAuth callback URLs to register with the providers:
+`{API_ORIGIN}/api/v1/auth/oauth/{google|linkedin}/callback`.
 
 ---
 
@@ -94,41 +114,50 @@ Settings are loaded from `.env` (Pydantic settings). Key variables:
 
 ### CV Builder
 - 10 structured sections: Personal Info, Summary, Skills, Experience, Education, Certifications, Projects, Awards, Languages, Volunteer
+- Targeting context per CV: career level, industry, target role, pasted job description
 - AI interview mode — answer questions, AI builds the structure
-- Import existing PDF CV — extracted and converted to editable JSON
-- AI Assist panel: chat, apply edits, align to job description
-- Theme selector: Minimal, Classic, Sharp
-- 1–3 page length control
-- Version history (auto-saved on every update)
-- PDF download with QR verification code
-- Public / private visibility toggle
+- Import an existing PDF or AXIOM JSON export
+- AI Assist panel: chat, apply edits, align to a job description, per-section suggestions, tone adjustment
+- ATS simulation and keyword-gap analysis with saved analytics history
+- Skill-gap engine with market demand data, course suggestions and peer endorsements
+- 13 themes, 6 templates, 1–3 page length control
+- Version history (snapshot on every update, with restore)
+- PDF (with QR verification, optional PDF/A), DOCX and TXT export, cached for 1 hour
+- Public / private visibility toggle with per-field redaction, plus public browse and profile pages
 
 ### Zero-Cliché Policy
-The AI is instructed to **never** use: versatile, passionate, dynamic, modern, scalable, specialize, streamline, leveraged, results-driven, team player, detail-oriented, innovative, synergy, cutting-edge, or similar filler language.
+The AI is instructed to **never** use: versatile, passionate, dynamic, modern, scalable, specialize,
+streamline, leveraged, results-driven, team player, detail-oriented, innovative, synergy,
+cutting-edge, or similar filler language.
 
 ### Cover Letters
-- AI-generated tailored cover letters
+- AI-generated tailored cover letters with tone and style control
 - Match CV content to job requirements
-- Tone and style customization
 
 ### Job Search
-- Search live jobs from multiple external APIs
-- Match CV to job postings with AI
+- Live job search through Adzuna / RapidAPI with a MongoDB result cache
+- Match CV to a posting (ATS score, present/missing keywords, verdict)
 - Save jobs for later
 
+### Interview Practice
+- Behavioural, technical or full mock interviews with AI scoring
+- STAR coaching, timer, voice capture, media recording (stored under `MEDIA_DIR`)
+- Spaced-repetition review cards, topic heatmap, shareable result pages
+- Difficulty levels and session history
+
 ### Account System
-- Username + password only registration (no email required)
-- Optional email + secret question for account recovery
-- No localStorage — token stored in memory only
-- Delete account button wipes all data immediately
-- Session-only mode for unregistered users
-- Feedback widget for user feedback collection
+- Username + password registration (email optional), optional secret question for recovery
+- Google / LinkedIn OAuth with password setting afterwards
+- Sessions: HttpOnly `axiom_token` cookie; bearer token returned only when the client sends
+  `X-Return-Token: true`. The SPA keeps the bearer token in `sessionStorage` (or `localStorage`
+  when "remember me" is chosen) for non-cookie clients
+- Token revocation list (`jti`) so logout invalidates a bearer token immediately
+- GDPR data export and immediate account deletion
+- Guest editor at `/guest` with session-only CV data and registration-with-CV import
 
 ### Admin Panel (`/admin`)
-- Dashboard with platform stats
-- User management (roles, activate/deactivate, delete)
-- CV browser
-- Ratings analytics with score distribution
+Dashboard, user search/roles/activation/deletion, CV browser, AI/security/export/engagement stats,
+audit log, feedback, announcements, push subscriptions and email composition.
 
 ---
 
@@ -137,174 +166,35 @@ The AI is instructed to **never** use: versatile, passionate, dynamic, modern, s
 ```
 axiom/
 ├── backend/
-│   ├── main.py
+│   ├── main.py                 # app factory, CORS, security headers, router mounting (/api/v1)
 │   ├── requirements.txt
-│   ├── Dockerfile
+│   ├── Dockerfile              # python:3.12 + Chromium for Playwright
 │   ├── ruff.toml
 │   ├── mongo-init.js
 │   └── app/
-│       ├── __init__.py
-│       ├── config.py
-│       ├── database.py
-│       ├── limiter.py
-│       ├── middleware/
-│       │   ├── __init__.py
-│       │   ├── auth.py
-│       │   ├── security_headers.py
-│       │   └── validation.py
-│       ├── models/
-│       │   └── schemas.py
-│       ├── prompts/
-│       │   ├── __init__.py
-│       │   ├── cover_letter.py
-│       │   ├── cv_generation.py
-│       │   ├── interview.py
-│       │   └── review.py
-│       ├── routers/
-│       │   ├── __init__.py
-│       │   ├── admin.py
-│       │   ├── analytics.py
-│       │   ├── announcements.py
-│       │   ├── auth.py
-│       │   ├── cv.py
-│       │   ├── export.py
-│       │   ├── feedback.py
-│       │   ├── comments.py
-│       │   ├── email.py
-│       │   ├── interview.py
-│       │   ├── jobs.py
-│       │   ├── notifications.py
-│       │   ├── public.py
-│       │   └── search.py
-│       ├── services/
-│       │   ├── __init__.py
-│       │   ├── ai_prompts.py
-│       │   ├── ai_service.py
-│       │   ├── ats_service.py
-│       │   ├── auth_service.py
-│       │   ├── docx_export.py
-│       │   ├── html_pdf.py
-│       │   ├── job_service.py
-│       │   ├── notification_service.py
-│       │   └── pdf_service.py
-│       └── utils/
-│           ├── __init__.py
-│           └── errors.py
+│       ├── config.py           # Pydantic settings + production guards
+│       ├── database.py         # Motor client, indexes, admin bootstrap
+│       ├── limiter.py          # slowapi limits (user id from bearer, else IP)
+│       ├── middleware/         # auth deps, security headers, id validation
+│       ├── models/schemas.py   # Pydantic request/response + CVData
+│       ├── prompts/            # CV, cover letter, interview, review prompts
+│       ├── routers/            # auth, cv, export, jobs, interview, public, admin, ...
+│       ├── services/           # AI, ATS, PDF/DOCX, jobs, email, notifications, OAuth
+│       └── utils/errors.py     # HTTP error helpers
 ├── frontend/
 │   ├── src/
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   ├── index.css
-│   │   ├── api/
-│   │   │   └── index.ts
-│   │   ├── components/
-│   │   │   ├── UI/
-│   │   │   │   └── Badge.tsx
-│   │   │   ├── cv/
-│   │   │   │   ├── AIAssistPanel.tsx
-│   │   │   │   ├── ATSPreviewModal.tsx
-│   │   │   │   ├── AwardsSection.tsx
-│   │   │   │   ├── BulletOptimizer.tsx
-│   │   │   │   ├── CertificationsSection.tsx
-│   │   │   │   ├── CVContextSelector.tsx
-│   │   │   │   ├── CVPreview.tsx
-│   │   │   │   ├── CVRenderer.tsx
-│   │   │   │   ├── CVReviewPanel.tsx
-│   │   │   │   ├── CVScaleWrapper.tsx
-│   │   │   │   ├── DiffViewer.tsx
-│   │   │   │   ├���─ EducationSection.tsx
-│   │   │   │   ├── ExperienceSection.tsx
-│   │   │   │   ├── HistoryDrawer.tsx
-│   │   │   │   ├── LanguagesSection.tsx
-│   │   │   │   ├── PersonalInfoSection.tsx
-│   │   │   │   ├── ProjectsSection.tsx
-│   │   │   │   ├── SkillGapEngine.tsx
-│   │   │   │   ├── SkillsSection.tsx
-│   │   │   │   ├── SummarySection.tsx
-│   │   │   │   ├── TargetingSection.tsx
-│   │   │   │   ├── VolunteerSection.tsx
-│   │   │   │   └── templates/
-│   │   │   ├── interview/
-│   │   │   │   ├── InterviewStageSelector.tsx
-│   │   │   │   ├── JitsiRoom.tsx
-│   │   │   │   ├── MediaControls.tsx
-│   │   │   │   ├── QuestionPlayer.tsx
-│   │   │   │   ├── SelfRecordingPanel.tsx
-│   │   │   │   ├── VoiceCapturePanel.tsx
-│   │   │   │   └── VoiceModeToggle.tsx
-│   │   │   ├── jobs/
-│   │   │   │   ├── ApplyModal.tsx
-│   │   │   │   ├── AxiomJobCard.tsx
-│   │   │   │   ├── CoverLetterModal.tsx
-│   │   │   │   ├── JobCard.tsx
-│   │   │   │   └── ShareJobModal.tsx
-│   │   │   ├── landing/
-│   │   │   │   ├── CTASection.tsx
-│   │   │   │   ├── ExploreTeaserSection.tsx
-│   │   │   │   ├── FeaturesSection.tsx
-│   │   │   │   ├── Footer.tsx
-│   │   │   │   ├── Hero.tsx
-│   │   │   │   ├── HowItWorksSection.tsx
-│   │   │   │   ├── JobsTeaserSection.tsx
-│   │   │   │   ├── Logo.tsx
-│   │   │   │   └── Navbar.tsx
-│   │   │   ├── admin/
-│   │   │   │   ├── AdminLayout.tsx
-│   │   │   │   └── useAnalytics.ts
-│   │   │   ├── recruiter/
-│   │   │   │   ├── CvSnapshotModal.tsx
-│   │   │   ├── Layout.tsx
-│   │   │   ├── Talents.tsx
-│   │   │   │   └── Dashboard.tsx
-│   │   │   ├── notifications/
-│   │   │   ├── feedback/
-│   │   │   ├── layout/
-│   │   │   └── landing/
-│   │   ├── context/
-│   │   │   ├── announcement.tsx
-│   │   │   └── cv.ts
-│   │   ├── hooks/
-│   │   │   ├── useAISpeaker.ts
-│   │   │   ├── useInterviewMedia.ts
-│   │   │   ├── useInterviewTimer.ts
-│   │   │   ├── useJitsi.ts
-│   │   │   ├── usePrintCV.ts
-│   │   │   ├── useScrollRestoration.ts
-│   │   │   ├── useSmartBack.ts
-│   │   │   ├── useVoiceCapture.ts
-│   │   │   ├── useScrollRestoration.ts
-│   │   │   └── useSmartBack.ts
-│   │   ├── lib/
-│   │   │   ├── cvContext.ts
-│   │   │   ├── cvTemplateRegistry.ts
-│   │   │   ├── cvThemes.ts
-│   │   │   └── queryClient.ts
-│   │   ├── pages/
-│   │   │   ├── LandingPage.tsx
-│   │   │   ├── auth/
-│   │   │   ├── cv/
-│   │   │   ├── dashboard/
-│   │   │   ├── interview/
-│   │   │   ├── jobs/
-│   │   │   ├── public/
-│   │   │   ├── admin/
-│   │   │   └── recruiter/
-│   │   ├── store/
-│   │   │   ├── auth.ts
-│   │   │   └── cvUndo.ts
-│   │   ├── types/
-│   │   │   └── index.ts
-│   │   └── utils/
-│   │       └── renderCVtoHTML.ts
+│   │   ├── api/index.ts        # Axios client (baseURL `${VITE_API_URL}/api/v1`, credentials)
+│   │   ├── store/auth.ts       # Zustand auth state + session persistence
+│   │   ├── types/index.ts      # CVData, CV, jobs, interview, notification types
+│   │   ├── components/         # cv sections & templates, UI kit, landing, admin, jobs, interview
+│   │   ├── pages/              # landing, auth, dashboard, cv, jobs, interview, public, admin
+│   │   ├── hooks/              # print, media, voice, timers, tour
+│   │   └── lib/                # themes, template registry, query client, markdown
 │   ├── package.json
 │   └── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
-├── .gitignore
-├── .pre-commit-config.yaml
-├── LICENSE
-├── package.json
-├── package-lock.json
+├── INTEGRATION.md              # how to embed/consume AXIOM from another app
 └── README.md
 ```
 
@@ -312,113 +202,125 @@ axiom/
 
 ## API Reference
 
-Full interactive API docs available at `/docs` when the backend is running.
+Interactive docs: `/docs` (OpenAPI schema at `/openapi.json`) when the backend is running.
+Every route is mounted under **`/api/v1`** and errors use FastAPI's `{"detail": "..."}` shape.
 
-### Auth
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/auth/logout`
-- `GET /api/auth/me`
-- `PUT /api/auth/change-password`
-- `PUT /api/auth/update-profile`
-- `POST /api/auth/forgot-username`
-- `POST /api/auth/recover-account`
-- `DELETE /api/auth/delete-account`
+Auth transport: the browser flow uses the HttpOnly `axiom_token` cookie (`withCredentials`).
+Non-cookie clients send `Authorization: Bearer <jwt>` and must request the token by sending
+`X-Return-Token: true` on login/register.
 
-### CV
-- `GET /api/cv` — list your CVs
-- `POST /api/cv` — create a CV
-- `GET /api/cv/{cv_id}` — get a CV (owner-only unless it's public)
-- `PUT /api/cv/{cv_id}` — update (auto-saves history)
-- `DELETE /api/cv/{cv_id}` — delete
-- `POST /api/cv/{cv_id}/duplicate`
-- `GET /api/cv/{cv_id}/history` — latest snapshots
-- `GET /api/cv/{cv_id}/analytics`
-- `POST /api/cv/{cv_id}/analytics`
+### Auth — `/api/v1/auth`
+- `POST /register`, `POST /register-with-cv`, `POST /login` (5/min, 10/min)
+- `POST /logout` (revokes the bearer token, clears the cookie)
+- `GET /me`, `PUT /change-password`, `PUT /update-profile`
+- `POST /forgot-username`, `POST /recover-account`
+- `GET /download-my-data`, `DELETE /delete-account`
+- `POST /set-password`, `POST /onboarding-complete`
+- `GET|POST /roadmap-progress`
+- `POST /change-username/init|confirm|cancel` (14-day cooldown, 15-minute edit window)
+- `GET /oauth/providers`, `GET /oauth/{provider}`, `GET /oauth/{provider}/callback`
 
-### AI (CV)
-All require auth.
-- `POST /api/cv/ai/chat`
-- `POST /api/cv/ai/generate-summary`
-- `POST /api/cv/ai/edit`
-- `POST /api/cv/ai/match-job`
-- `POST /api/cv/ai/interview`
-- `POST /api/cv/ai/review`
-- `POST /api/cv/ai/optimize-bullets`
-- `POST /api/cv/ai/keyword-gap`
-- `POST /api/cv/upload-cv` — upload PDF, returns extracted CV JSON
+### CV — `/api/v1/cv`
+- `GET ""` (list, `skip`/`limit`), `POST ""` (create)
+- `GET|PUT|DELETE /{cv_id}`, `POST /{cv_id}/duplicate`
+- `GET /{cv_id}/history`, `POST /{cv_id}/history/restore`
+- `GET /{cv_id}/analytics`, `POST /{cv_id}/analytics`
+- `GET /my-endorsements`
 
-### Cover Letters
-- `POST /api/jobs/cover-letter` — generate AI cover letter for a job
-- `POST /api/jobs/cover-letter/preview`
+### AI (CV) — `/api/v1/cv/ai` (auth required, 20/min)
+- `POST /chat`, `POST /chat/stream` (SSE)
+- `POST /generate-summary`, `POST /edit`, `POST /adjust-tone`
+- `POST /match-job`, `POST /review`, `POST /ats-preview`
+- `POST /optimize-bullets`, `POST /keyword-gap`, `POST /skill-gap`, `POST /section-suggestions`
+- `POST /skill-endorsements`, `GET|DELETE /skill-endorsements/{skill_name}`
+- `GET /courses/{skill_name}`
+- `POST /api/v1/cv/upload-cv` — PDF or JSON import (5 MB max), returns `{ "data": CVData }`
 
-### Export / PDF
-- `GET /api/export/pdf/{cv_id}`
-- `GET /api/export/public-pdf/{username}/{slug}`
-- `POST /api/export/pdf-preview`
-- `POST /api/export/html-pdf`
-- `GET /api/export/docx/{cv_id}` — export as DOCX
+### Export — `/api/v1/export`
+- `GET /export/{cv_id}?format=pdf|docx|txt`
+- `GET /export-public/{username}/{slug}?format=pdf|docx|txt`
+- `GET /pdf/{cv_id}?pdfa=true`, `GET /public-pdf/{username}/{slug}?pdfa=true`
+- `POST /html-pdf` (auth, HTML→PDF), `POST /pdf-preview` / `POST /preview`
+- `GET /analytics/{cv_id}`, `POST /invalidate-cache/{cv_id}`
 
-### Public
+### Public (no auth)
+- `GET /api/v1/public/cv/{username}/{slug}` — redacted public CV JSON
+- `GET /api/v1/public/profile/{username}`
+- `GET /api/v1/public/cvs/browse?q=&skills=&page=&per_page=`
+- `GET /api/v1/public/sitemap.xml`
 
-- `GET /api/public/feed` — paginated public CV feed
-- `GET /api/public/cv/{username}/{slug}` — view a public CV (JSON)
-- `GET /api/public/profile/{username}` — public profile + public CVs
-- `GET /api/public/sitemap.xml`
+### Jobs — `/api/v1/jobs`
+- `GET /search?q=&location=&remote=&region=&nigeria_state=&page=&per_page=`
+- `POST /match-cv`, `POST /cover-letter`
+- `GET /saved`, `POST /saved/{job_id}`, `DELETE /saved/{job_id}`
+- `GET /{job_id}`
 
-### Job Search
-- `GET /api/jobs/search`
-- `POST /api/jobs/match-cv`
-- `GET /api/jobs/saved`
-- `POST /api/jobs/saved/{job_id}`
-- `DELETE /api/jobs/saved/{job_id}`
-- `GET /api/jobs/{job_id}`
+### Interview — `/api/v1/interview`
+- `POST /start`, `POST /answer`
+- `GET /sessions`, `GET /sessions/{id}`, `POST /sessions/{id}/pause`
+- `POST /sessions/{id}/share`, `GET|DELETE /shared/{share_token}`
+- `POST /upload-recording/{session_id}`, `GET /recordings/{file_name}`
+- `POST /review/generate`, `GET /review/cards`, `GET /review/cards/all`, `POST /review/rate`, `GET /review/stats`
+- `GET /topics`, `GET /difficulty?mode=`
 
-### Interview
-- `POST /api/interview/start` — start a new interview session
-- `POST /api/interview/answer` — submit an answer
-- `GET /api/interview/sessions` — list your sessions
-- `GET /api/interview/sessions/{id}` — session detail with messages
+### Comments — `/api/v1/cv/{cv_id}/comments`
+- `POST ""`, `GET ""`, `GET /count`, `PUT /{comment_id}`, `DELETE /{comment_id}`
 
-### Search
-- `GET /api/search/candidates` — search public CVs
-- `GET /api/search/jobs` — search jobs
+### Search — `/api/v1/search`
+- `GET /?q=&limit=` — CVs and jobs
 
-### Feedback
-- `POST /api/feedback`
-- `GET /api/feedback`
+### Feedback — `/api/v1/feedback`
+- `POST ""`, `GET ""`, `GET /summary`
 
-### Notifications
-- `GET /api/notifications`
-- `PUT /api/notifications/{notification_id}/read`
-- `PUT /api/notifications/read-all`
+### Notifications — `/api/v1/notifications`
+- `GET ""`, `GET /count`, `PUT /{id}/read`, `PUT /read-all`
+- `GET|PUT /preferences`, `GET /quiet-hours`
+- `POST|DELETE /push/subscribe`, `POST /review-due-check`
 
-### Announcements
-- `GET /api/announcements/active`
-- `GET /api/announcements`
-- `POST /api/announcements`
-- `PUT /api/announcements/{ann_id}/activate`
-- `PUT /api/announcements/{ann_id}/deactivate`
-- `DELETE /api/announcements/{ann_id}`
+### Announcements — `/api/v1/announcements`
+- `GET /active`, `GET ""`, `POST ""`, `PUT /{id}`, `PUT /{id}/activate|deactivate`, `DELETE /{id}`
 
-### Analytics (admin)
-- `POST /api/analytics/event`
-- `GET /api/analytics/overview`
-- `GET /api/analytics/daily`
-- `GET /api/analytics/top-pages`
-- `GET /api/analytics/top-referrers`
-- `GET /api/analytics/hourly`
+### Analytics — `/api/v1/analytics`
+- `POST /event`, `POST /page-event`
+- `GET /overview`, `GET /daily`, `GET /top-pages`, `GET /top-referrers`, `GET /hourly` (staff/admin)
+
+### Email (staff/admin) — `/api/v1/email`
+- `POST /send`, `POST /batch`
+
+### Admin — `/api/v1/admin` (staff/admin)
+Users search/roles/activate/deactivate/delete, CV browser, `stats`, `ai-stats`, `security-stats`,
+`export-stats`, `engagement-stats`, `interview-stats`, push stats/subscriptions, VAPID status and
+generation, `audit-log`.
+
+### Rate limits
+`slowapi`, keyed by JWT `sub` when a bearer token is present, otherwise client IP:
+default **100/min**, auth **5/min** (login **10/min**), AI **20/min**.
 
 ---
 
 ## Security Notes
 
-- Passwords hashed with bcrypt
-- JWT tokens expire after 7 days
-- No CV PDFs stored — generated on demand
-- Only JSON CV data stored in MongoDB
-- Public CVs include a QR code linking to the verified public profile
-- No localStorage usage — token held in memory only
+- Passwords hashed with bcrypt (72-byte safe truncation)
+- JWT lifetime is 24 hours by default (`JWT_EXPIRE_MINUTES`); logout revokes the `jti`
+- Browser sessions use an HttpOnly cookie (`Secure` + `SameSite=None` when `ENV=production`,
+  `SameSite=Lax` otherwise)
+- The SPA persists a bearer token in `sessionStorage` (or `localStorage` with "remember me") so
+  non-cookie clients survive reloads; it is not "memory only"
+- CORS requires explicit origins; `*` raises at startup, and credentials are enabled
+- Production startup refuses to boot without `JWT_SECRET`, `MONGO_URL`, `ADMIN_PASSWORD` and `GROQ_API_KEY`; HTTPS redirect is enabled
+- Security headers on API responses: nosniff, `X-Frame-Options: DENY`, referrer policy, restrictive CSP/Permissions-Policy
+- Generated PDFs are cached in MongoDB (`pdf_cache`) for at most 1 hour; CV source data is JSON only
+- Public CVs are redacted per `show_name` / `show_email` / `show_phone` / `show_experience` and carry a QR code to the verified public profile
+- Interview recordings live on disk under `MEDIA_DIR` with DB-tracked TTL cleanup
+
+---
+
+## Integration
+
+To consume AXIOM from an existing product — headless REST, reverse proxy/subdomain, iframe embed,
+or read-only public CV embedding — read [INTEGRATION.md](INTEGRATION.md). It covers the auth
+contract, CORS/cookie rules, the CV JSON schema, endpoint map, code samples, multi-tenant limits,
+rate limits and deployment checklist.
 
 ---
 
