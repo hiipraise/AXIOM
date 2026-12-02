@@ -99,7 +99,7 @@ export default function ShareCardModal({
     const dataUrl = await captureCard()
     if (!dataUrl) return
     const link = document.createElement('a')
-    link.download = `axiom-cv-${username || 'share-card'}.png`
+    link.download = `proofwright-cv-${username || 'share-card'}.png`
     link.href = dataUrl
     link.click()
     toast.success('Share card downloaded')

@@ -210,7 +210,7 @@ export default function CVContextSelector({
           </span>
         </p>
         <p className="text-[11px] text-ink-muted leading-relaxed">
-          Tell AXIOM who this CV is for. These settings are saved on the CV and
+          Tell Proofwright who this CV is for. These settings are saved on the CV and
           used in every AI call.
         </p>
       </div>

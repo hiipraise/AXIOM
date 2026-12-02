@@ -192,7 +192,7 @@ export default function FeaturesSection() {
                   <div className="relative aspect-[2.4/1] rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-sm">
                     <img
                       src="/assets/screenshots/features_banner.png"
-                      alt="AXIOM dashboard overview — CV editor, job board, interview prep, and tracker"
+                      alt="Proofwright dashboard overview — CV editor, job board, interview prep, and tracker"
                       className="w-full h-full object-cover"
                       loading="lazy"
                       onError={(e) => {
@@ -233,7 +233,7 @@ export default function FeaturesSection() {
           <div>
             <p className="font-semibold text-sm">The Zero-Cliché Policy</p>
             <p className="text-white/70 text-xs mt-1 leading-relaxed">
-              AXIOM's AI is instructed to never write:{' '}
+              Proofwright's AI is instructed to never write:{' '}
               <SweepingStrikethrough />
               {' '}— or 20+ other banned phrases. Every word earns its place.
             </p>

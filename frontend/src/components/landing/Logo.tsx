@@ -1,20 +1,11 @@
-import { useState } from 'react'
+import BrandMark from "../BrandMark";
 
 export default function Logo() {
-  const [imgError, setImgError] = useState(false)
   return (
-    <div className="flex items-center gap-2">
-      {!imgError && (
-        <img
-          src="/axiom(dark).png"
-          alt=""
-          className="h-7 w-7 object-contain"
-          onError={() => setImgError(true)}
-        />
-      )}
-      <span className="font-display font-bold text-xl tracking-tight text-ink">
-        AXIOM
-      </span>
-    </div>
-  )
+    <BrandMark
+      className="h-7 w-7"
+      withWordmark
+      wordmarkClassName="font-display font-bold text-xl tracking-tight text-ink"
+    />
+  );
 }

@@ -39,8 +39,8 @@ export default function PublicCVPage() {
   // Dynamic SEO for public CV page
   const seoTitle = cv ? `${cv.title} by @${cv.owner_username}` : "CV";
   const seoDesc = cv
-    ? `View ${cv.title} CV created on AXIOM. ${cv.data.summary || "Professional CV."}`
-    : "Public CV on AXIOM";
+    ? `View ${cv.title} CV created on Proofwright. ${cv.data.summary || "Professional CV."}`
+    : "Public CV on Proofwright";
 
   if (isLoading)
     return (
@@ -82,7 +82,7 @@ export default function PublicCVPage() {
           </button>
           <span className="text-ash-border text-xs hidden sm:block">|</span>
           <span className="font-display font-bold text-ink text-sm hidden sm:block">
-            AXIOM
+            Proofwright
           </span>
           <span className="text-ash-border text-xs hidden sm:block">|</span>
           <div className="flex items-center gap-1.5 text-xs text-ink-muted">

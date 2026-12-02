@@ -20,6 +20,7 @@ from slowapi.errors import RateLimitExceeded
 logger = logging.getLogger(__name__)
 
 from app.config import settings
+from app.brand import API_SERVICE_LABEL, API_TITLE
 from app.database import connect_db, close_db, init_admin, ping_db
 from app.limiter import limiter
 from app.middleware.security_headers import SecurityHeadersMiddleware
@@ -99,7 +100,7 @@ def _enforce_production_secrets() -> None:
 
     if missing:
         raise RuntimeError(
-            f"AXIOM refuses to start in production with missing secrets: "
+            f"Proofwright refuses to start in production with missing secrets: "
             f"{', '.join(missing)}. Set them as environment variables."
         )
 
@@ -116,7 +117,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="AXIOM CV Generator API",
+    title=API_SERVICE_LABEL,
     description="AI-powered CV/Resume generator — truthful, ATS-safe, zero cliché.",
     version="1.0.0",
     lifespan=lifespan,
@@ -214,7 +215,7 @@ app.include_router(comments.router,            prefix="/api/v1/cv",             
 @app.get("/", tags=["Root"])
 async def root():
     return {
-        "service": "AXIOM CV Generator API",
+        "service": API_SERVICE_LABEL,
         "version": "1.0.0",
         "status": "ok",
         "docs": "/docs",
@@ -240,6 +241,6 @@ async def health():
 
     return {
         "status": "ok",
-        "service": "AXIOM API",
+        "service": API_TITLE,
         "playwright": playwright_ok,
     }

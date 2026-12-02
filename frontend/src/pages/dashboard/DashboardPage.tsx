@@ -785,7 +785,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="font-display font-bold text-lg text-ink tracking-tight">
-                    Welcome to Axiom!
+                    Welcome to Proofwright!
                   </h2>
                   <p className="text-sm text-ink-muted mt-1 leading-snug">
                     Get started by creating your first CV, then practise

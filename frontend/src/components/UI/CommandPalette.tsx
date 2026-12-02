@@ -117,7 +117,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Search CVs, jobs, AXIOM listings..."
+              placeholder="Search CVs, jobs, Proofwright listings..."
               className="flex-1 text-base outline-none placeholder:text-ink-muted"
             />
             <div className="flex items-center gap-1 text-xs text-ink-muted bg-ash px-1.5 py-0.5 rounded">
@@ -162,7 +162,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
                         }}
                         className={`w-full flex items-center gap-3 px-3 py-2 text-left rounded-lg transition-colors ${
                           selectedIndex === idx
-                            ? "bg-axiom text-white"
+                            ? "bg-brand text-white"
                             : "hover:bg-ash"
                         }`}
                       >
@@ -210,7 +210,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
                           }}
                           className={`w-full flex items-center gap-3 px-3 py-2 text-left rounded-lg transition-colors ${
                             selectedIndex === flatIdx
-                              ? "bg-axiom text-white"
+                              ? "bg-brand text-white"
                               : "hover:bg-ash"
                           }`}
                         >

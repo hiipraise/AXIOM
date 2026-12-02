@@ -26,7 +26,7 @@ const PublicCVBrowsePage = lazy(
 );
 
 const AboutPage = lazy(() => import("./pages/public/AboutPage"));
-const WhyAxiomPage = lazy(() => import("./pages/public/WhyAxiomPage"));
+const WhyProofwrightPage = lazy(() => import("./pages/public/WhyProofwrightPage"));
 const LegalPage = lazy(() => import("./pages/public/LegalPage"));
 const FAQPage = lazy(() => import("./pages/public/FAQPage"));
 const SkillGapPage = lazy(() => import("./pages/SkillGapPage"));
@@ -138,7 +138,8 @@ export default function App() {
           <Route path="/profile/:username" element={<PublicProfilePage />} />
 
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/why-axiom" element={<WhyAxiomPage />} />
+          <Route path="/why-axiom" element={<Navigate to="/why-proofwright" replace />} />
+          <Route path="/why-proofwright" element={<WhyProofwrightPage />} />
           <Route path="/terms-privacy" element={<LegalPage />} />
           <Route path="/faq" element={<FAQPage />} />
 

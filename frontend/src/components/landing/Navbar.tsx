@@ -154,10 +154,10 @@ export default function Navbar() {
               How it works
             </Link>
             <Link
-              to="/why-axiom"
+              to="/why-proofwright"
               className="px-4 py-2 text-sm text-ink-muted hover:text-ink hover:bg-ash rounded-lg transition-all"
             >
-              Why AXIOM
+              Why Proofwright
             </Link>
           </nav>
 
@@ -253,11 +253,11 @@ export default function Navbar() {
                   About
                 </Link>
                 <Link
-                  to="/why-axiom"
+                  to="/why-proofwright"
                   onClick={() => setMobileOpen(false)}
                   className="block px-3 py-2.5 text-sm text-ink-muted rounded-lg hover:bg-ash"
                 >
-                  Why AXIOM
+                  Why Proofwright
                 </Link>
 
                 <Link

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BRAND } from "../lib/brand";
 
 export interface SeoProps {
   title: string;
@@ -9,8 +10,8 @@ export interface SeoProps {
   canonical?: string;
 }
 
-const DEFAULT_IMAGE = "https://axiomcv.site/axiom.png";
-const SITE_NAME = "AXIOM CV";
+const DEFAULT_IMAGE = BRAND.shareImage;
+const SITE_NAME = BRAND.productName;
 
 export default function Seo({
   title,

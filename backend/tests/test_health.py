@@ -1,3 +1,4 @@
+from app.brand import API_SERVICE_LABEL
 """Health endpoint.
 
 Regression: ``/health`` used ``service_unavailable`` without importing it, so a
@@ -18,5 +19,5 @@ async def test_root_reports_service_metadata(client):
     response = await client.get("/")
 
     assert response.status_code == 200
-    assert response.json()["service"] == "AXIOM CV Generator API"
+    assert response.json()["service"] == API_SERVICE_LABEL
     assert response.json()["version"] == "1.0.0"

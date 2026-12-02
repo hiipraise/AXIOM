@@ -72,7 +72,7 @@ export default function ForgotPage() {
       <Seo title={mode === 'username' ? 'Forgot Username' : 'Reset Password'} noindex />
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <Link to="/" className="font-display text-3xl font-bold text-ink">AXIOM</Link>
+          <Link to="/" className="font-display text-3xl font-bold text-ink">Proofwright</Link>
           {mode === 'username' ? (
             <p className="text-sm text-ink-muted mt-1">Forgot your username?</p>
           ) : (

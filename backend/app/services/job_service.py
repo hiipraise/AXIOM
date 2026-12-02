@@ -13,7 +13,7 @@ from app.config import settings
 from app.models.schemas import JobResult, SourceHealth
 from app.lib.nigeria_states import NIGERIA_STATES
 
-# Cache TTLs: 30 min for external API, 5 min for AXIOM internal
+# Cache TTLs: 30 min for external API, 5 min for Proofwright internal
 EXTERNAL_TTL_MINUTES = 30
 AXIOM_TTL_MINUTES = 5
 DEFAULT_PER_PAGE = 20

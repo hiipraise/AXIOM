@@ -783,7 +783,7 @@ def _interview_context(cv_data: dict, job_description: str, mode: str, use_star:
         "industry":     cv_data.get("industry", ""),
     }
     star_line = "Prompt for STAR structure where useful." if use_star else "Do not force STAR structure."
-    return f"""You are AXIOM Interview Prep, a practical recruiter-style mock interviewer.
+    return f"""You are Proofwright Interview Prep, a practical recruiter-style mock interviewer.
 Create role-specific interview practice from the submitted CV and job description.
 
 Mode: {mode}

@@ -6,6 +6,7 @@ Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
 from app.config import settings
+from app.brand import BRAND_NAME
 
 # Model configuration — centralized per module
 MODEL_NAME = settings.groq_model
@@ -283,7 +284,7 @@ ATS COMPLIANCE RULES
 # ─── Base system prompt ─────────────────────────────────────────────────
 
 BASE_SYSTEM_PROMPT = f"""
-You are AXIOM, a specialist CV optimiser.
+You are {BRAND_NAME}, a specialist CV optimiser.
 
 Your job is to transform average CVs into interview-winning ones by applying
 evidence-based, ATS-safe, recruiter-tested techniques.

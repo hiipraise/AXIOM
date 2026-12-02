@@ -1,3 +1,4 @@
+import BrandMark from "../BrandMark";
 import { useState, useEffect, Suspense } from "react";
 import {
   Outlet,
@@ -81,19 +82,11 @@ function SidebarContent({
           onClick={onNav}
           className="flex items-center gap-2 min-w-0"
         >
-          <img
-            src="/axiom(dark).png"
-            alt="AXIOM"
-            className={clsx(
-              "h-7 w-auto object-contain flex-shrink-0 transition-all",
-              collapsed && "h-6",
-            )}
+          <BrandMark
+            className={clsx("h-7 w-7 transition-all", collapsed && "h-6 w-6")}
+            withWordmark={!collapsed}
+            wordmarkClassName="font-display text-xl font-bold text-ink tracking-tight leading-none"
           />
-          {!collapsed && (
-            <span className="font-display text-xl font-bold text-ink tracking-tight leading-none">
-              AXIOM
-            </span>
-          )}
         </Link>
         {onToggleCollapse && (
           <button
@@ -297,14 +290,11 @@ export default function Layout() {
         }}
       >
         <Link to="/" className="flex items-center gap-2">
-          <img
-            src="/axiom(dark).png"
-            alt="AXIOM"
-            className="h-6 w-auto object-contain"
+          <BrandMark
+            className="h-6 w-6"
+            withWordmark
+            wordmarkClassName="font-display text-lg font-bold text-ink tracking-tight"
           />
-          <span className="font-display text-lg font-bold text-ink tracking-tight">
-            AXIOM
-          </span>
         </Link>
         <div className="flex items-center gap-1">
           <NotificationBell />

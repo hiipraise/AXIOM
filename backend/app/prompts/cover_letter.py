@@ -6,6 +6,7 @@ Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
 from app.config import settings
+from app.brand import BRAND_TOKEN, branded
 from app.prompts.cv_generation import JSON_RESPONSE_RULE, TEXT_RESPONSE_RULE
 
 # Model configuration — centralized per module
@@ -17,7 +18,7 @@ MAX_TOKENS = 900
 # ─── Base system prompt ─────────────────────────────────────────────────
 
 BASE_SYSTEM_PROMPT = """
-You are AXIOM, a specialist cover letter writer.
+You are {brand}, a specialist cover letter writer.
 
 Your job is to craft professional, tailored cover letters that complement
 a CV and demonstrate genuine interest in a role.
@@ -89,3 +90,14 @@ Context:
 def build_simple_prompt() -> str:
     """Build a basic cover letter prompt without extra context."""
     return build_prompt(response_format="text")
+
+# ── Brand injection ─────────────────────────────────────────────────────
+# Prompt text is static; the product name is substituted at import time so a
+# rename only touches ``app/brand.py``.
+globals().update(
+    {
+        name: branded(value)
+        for name, value in list(globals().items())
+        if isinstance(value, str) and BRAND_TOKEN in value
+    }
+)

@@ -287,10 +287,10 @@ export default function JobBoardPage() {
         <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-ink-muted">
-              AXIOM Jobs
+              Proofwright Jobs
             </p>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-ink tracking-tight">
-              Find roles across AXIOM
+              Find roles across Proofwright
             </h1>
           </div>
           <div className="flex items-center gap-2">

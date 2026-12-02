@@ -70,13 +70,13 @@ export default function JobsTeaserSection() {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <p className="text-xs font-semibold text-ink-muted uppercase tracking-widest mb-3">
-            Now in AXIOM
+            Now in Proofwright
           </p>
           <h2 className="font-display font-bold text-3xl text-ink mb-3">
             Jobs, saved roles, and interviews in one workspace.
           </h2>
           <p className="text-ink-muted text-sm max-w-md mx-auto leading-relaxed">
-            AXIOM is more than a CV generator now. Browse roles, save the ones
+            Proofwright is more than a CV generator now. Browse roles, save the ones
             you like, and prepare for the interview loop.
           </p>
         </motion.div>
@@ -123,7 +123,7 @@ export default function JobsTeaserSection() {
           <div className="relative aspect-video rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-sm">
             <img
               src="/assets/screenshots/jobs_teaser_cover_letter.png"
-              alt="Cover letter generation and saved jobs interface in AXIOM"
+              alt="Cover letter generation and saved jobs interface in Proofwright"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

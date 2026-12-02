@@ -97,7 +97,7 @@ export default function ATSPreviewModal({ cvData, onClose }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-ash-border flex-shrink-0">
           <div className="flex items-center gap-2">
-            <Search size={18} className="text-axiom" />
+            <Search size={18} className="text-brand" />
             <span className="text-sm font-medium text-ink">ATS Preview</span>
           </div>
           <button
@@ -112,7 +112,7 @@ export default function ATSPreviewModal({ cvData, onClose }: Props) {
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-axiom"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
             </div>
           ) : error ? (
             <div className="text-center py-8">
@@ -120,7 +120,7 @@ export default function ATSPreviewModal({ cvData, onClose }: Props) {
               <p className="text-red-600">{error}</p>
               <button
                 onClick={() => runATSAnalysis(jobDescription)}
-                className="mt-4 px-4 py-2 bg-axiom text-white rounded-lg text-sm"
+                className="mt-4 px-4 py-2 bg-brand text-white rounded-lg text-sm"
               >
                 Retry
               </button>
@@ -157,12 +157,12 @@ export default function ATSPreviewModal({ cvData, onClose }: Props) {
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
                   placeholder="Paste a job description to check keyword matching..."
-                  className="w-full px-3 py-2 text-sm border border-ash-border rounded-lg focus:outline-none focus:ring-1 focus:ring-axiom resize-none"
+                  className="w-full px-3 py-2 text-sm border border-ash-border rounded-lg focus:outline-none focus:ring-1 focus:ring-brand resize-none"
                   rows={3}
                 />
                 <button
                   onClick={() => runATSAnalysis(jobDescription)}
-                  className="mt-2 px-3 py-1.5 bg-axiom text-white text-xs rounded-lg"
+                  className="mt-2 px-3 py-1.5 bg-brand text-white text-xs rounded-lg"
                 >
                   Re-analyze with Job Description
                 </button>

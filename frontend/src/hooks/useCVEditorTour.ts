@@ -65,7 +65,7 @@ function buildSteps(isMobile: boolean) {
       "Toggle Public/Private visibility. Export your CV as PDF, Word, or plain text from the download menu.",
     ], side: "bottom", align: "end" },
     { selector: '[data-tour="ai-assist"]',    title: "AI Assist",           desc: [
-      "Let AXIOM help you write, improve, and tailor your CV. Generate professional summaries, optimise bullet points, rewrite sections in different tones, and match your CV to specific job descriptions.",
+      "Let Proofwright help you write, improve, and tailor your CV. Generate professional summaries, optimise bullet points, rewrite sections in different tones, and match your CV to specific job descriptions.",
       "Use AI to generate summaries, rewrite sections, and tailor your CV to job descriptions.",
     ], side: sidebarBottomS, align: "center" },
     { selector: '[data-tour="skill-gap"]',    title: "Skill Gap Analysis",  desc: [

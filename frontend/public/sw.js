@@ -1,4 +1,4 @@
-// AXIOM Push Notification Service Worker
+// Proofwright Push Notification Service Worker
 // Handles incoming push events and notification clicks.
 
 var CACHE_NAME = 'axiom-push-v1'
@@ -31,10 +31,10 @@ self.addEventListener('push', function (event) {
   try {
     data = event.data.json()
   } catch (_) {
-    data = { title: 'AXIOM', body: event.data.text() }
+    data = { title: 'Proofwright', body: event.data.text() }
   }
 
-  var title = data.title || 'AXIOM'
+  var title = data.title || 'Proofwright'
   var options = {
     body: data.body || '',
     icon: data.icon || '/favicon.ico',

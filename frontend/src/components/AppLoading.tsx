@@ -1,12 +1,13 @@
 // src/components/AppLoading.tsx
 import { useEffect, useRef, useState } from "react";
+import { SPELLING_SEQUENCE, WORDMARK_WIDTH } from "../lib/brand";
 
 interface AppLoadingProps {
   fullScreen?: boolean;
   message?: string;
 }
 
-const SEQUENCE = ["A", "X", "I", "O", "M", "AXIOM"];
+const SEQUENCE = SPELLING_SEQUENCE;
 const LETTER_MS = 500;
 const FULL_MS = 1600;
 
@@ -198,7 +199,7 @@ export function AppLoading({ fullScreen = false, message }: AppLoadingProps) {
                   style={{
                     display: "inline-flex",
                     justifyContent: "center",
-                    width: "8ch",
+                    width: WORDMARK_WIDTH,
                     overflow: "hidden",
                   }}
                 >

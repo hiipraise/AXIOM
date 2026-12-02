@@ -16,7 +16,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white">
       <Seo
         title="AI-Powered CV Builder"
-        description="Build tailored, ATS-optimised CVs with AI. Axiom helps you score, target, and land your next role with smart CV tools."
+        description="Build tailored, ATS-optimised CVs with AI. Proofwright helps you score, target, and land your next role with smart CV tools."
       />
       <Navbar />
       <Hero />

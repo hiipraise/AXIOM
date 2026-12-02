@@ -1,8 +1,8 @@
 {
-  "name": "axiom",
+  "name": "proofwright",
   "version": "1.0.0",
   "private": true,
-  "description": "AXIOM — AI CV/Resume Generator monorepo",
+  "description": "Proofwright — AI CV/Resume Generator monorepo",
   "scripts": {
     "dev": "docker-compose up --build",
     "stop": "docker-compose down",

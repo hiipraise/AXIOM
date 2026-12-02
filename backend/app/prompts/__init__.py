@@ -1,6 +1,6 @@
 # app/prompts/__init__.py
 """
-AXIOM prompt modules — feature-namespaced prompt templates.
+Proofwright prompt modules — feature-namespaced prompt templates.
 
 Split from ai_prompts.py to improve maintainability:
 - cv_generation.py: CV generation and optimization prompts

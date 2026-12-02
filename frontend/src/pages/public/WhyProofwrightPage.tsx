@@ -9,21 +9,21 @@ const FEATURES = [
   { icon: MessageSquare, title: "Interview confidence", body: "Practice with AI feedback on clarity, specificity, and evidence. Progress from practice rooms to real interviews." },
   { icon: BarChart3, title: "Application tracking", body: "Know exactly where every application stands. No more lost submissions or ghosted responses." },
 ];
-export default function WhyAxiomPage() {
+export default function WhyProofwrightPage() {
   return (
     <div className="min-h-screen bg-white">
       <Seo
-        title="Why Axiom"
+        title="Why Proofwright"
         description="AI CV building, smart job discovery, application tracking, and interview practice in one platform. Your career deserves better tools."
       />
       <Navbar />
       <main className="mx-auto max-w-6xl px-5 pb-16 pt-28">
-        <p className="text-xs uppercase tracking-[0.22em] text-ink-muted">Why AXIOM</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-ink-muted">Why Proofwright</p>
         <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
           Your career deserves better tools.
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-ink-muted">
-          AXIOM combines AI CV building, smart job discovery, application tracking,
+          Proofwright combines AI CV building, smart job discovery, application tracking,
           and interview practice into one platform. No more juggling multiple apps
           or losing track of where you applied.
         </p>
@@ -33,7 +33,7 @@ export default function WhyAxiomPage() {
           <div className="relative aspect-[2.4/1] rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-sm">
             <img
               src="/assets/screenshots/why_axiom_dashboard.png"
-              alt="AXIOM dashboard overview — CV editor, job board, interview prep, and application tracker in one view"
+              alt="Proofwright dashboard overview — CV editor, job board, interview prep, and application tracker in one view"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

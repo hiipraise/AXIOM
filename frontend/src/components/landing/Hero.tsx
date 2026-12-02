@@ -196,7 +196,7 @@ export default function Hero() {
           custom={0.22}
           className="text-ink-muted text-lg leading-relaxed max-w-xl mx-auto mb-10"
         >
-          AXIOM helps you build a truthful CV, explore live roles, save jobs for
+          Proofwright helps you build a truthful CV, explore live roles, save jobs for
           later, and prepare for interviews.
         </motion.p>
 
@@ -242,7 +242,7 @@ export default function Hero() {
           <div className="relative aspect-video rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-lg shadow-ink/5">
             <img
               src="/assets/screenshots/hero_cv_editor.png"
-              alt="AXIOM CV editor interface — build, tailor, and export your CV"
+              alt="Proofwright CV editor interface — build, tailor, and export your CV"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Sendhiiv email API
     sendhiiv_api_key: str = ""
     sendhiiv_from_address: str = ""
-    sendhiiv_from_name: str = "Axiom"
+    sendhiiv_from_name: str = "Proofwright"
 
     # OAuth — Google
     google_client_id: str = ""

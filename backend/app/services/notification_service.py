@@ -5,6 +5,7 @@ from bson import ObjectId
 from datetime import datetime, timedelta, timezone
 from app.services.email_service import send_email
 from app.config import settings
+from app.brand import BRAND_NAME
 import logging
 import json
 
@@ -150,14 +151,14 @@ async def create_notification(db, user_id: str, title: str, body: str = "", kind
                 <p style="margin:0;font-size:14px;color:#aaa;line-height:1.5;">{body}</p>
                 </div>
                 <p style="margin-top:12px;font-size:11px;color:#888;">
-                AXIOM · {link if link else "Your career companion"}
+                {BRAND_NAME} · {link if link else "Your career companion"}
                 </p>
             </div>
             """
             try:
                 send_email(
                     to=user["email"],
-                    subject=f"AXIOM — {title}",
+                    subject=f"{BRAND_NAME} — {title}",
                     html=html,
                 )
             except Exception as e:

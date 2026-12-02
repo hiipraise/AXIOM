@@ -343,7 +343,7 @@ async def download_my_data(current_user=Depends(get_current_user), db=Depends(ge
         io.BytesIO(json_bytes),
         media_type="application/json",
         headers={
-            "Content-Disposition": 'attachment; filename="my-axiom-data.json"',
+            "Content-Disposition": 'attachment; filename="my-proofwright-data.json"',
             "Content-Length": str(len(json_bytes)),
         },
     )

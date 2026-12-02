@@ -114,7 +114,7 @@ export default function LoginPage() {
             to="/"
             className="font-display text-3xl font-bold text-ink tracking-tight"
           >
-            AXIOM
+            Proofwright
           </Link>
           <p className="text-sm text-ink-muted mt-1">Career Workspace</p>
         </div>

@@ -118,7 +118,7 @@ export default function JobDetailPage() {
     ? `${job.title} at ${job.company}`
     : "Job Details";
   const seoDesc = job
-    ? `${job.title} position${job.location ? ` in ${job.location}` : ""}. ${job.remote ? "Remote" : "On-site"}. Apply now on AXIOM.`
+    ? `${job.title} position${job.location ? ` in ${job.location}` : ""}. ${job.remote ? "Remote" : "On-site"}. Apply now on Proofwright.`
     : "";
 
   const isSaved = useMemo(

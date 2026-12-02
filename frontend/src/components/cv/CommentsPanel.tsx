@@ -229,7 +229,7 @@ export default function CommentsPanel({
                     {onSectionClick ? (
                       <button
                         onClick={() => onSectionClick(comment.section)}
-                        className="hover:text-axiom underline decoration-dotted underline-offset-2 transition-colors"
+                        className="hover:text-brand underline decoration-dotted underline-offset-2 transition-colors"
                       >
                         {SECTION_LABELS[comment.section] || comment.section}
                       </button>

@@ -102,7 +102,7 @@ export const authApi = {
       const url = window.URL.createObjectURL(r.data);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "my-axiom-data.json";
+      a.download = "my-proofwright-data.json";
       a.click();
       window.URL.revokeObjectURL(url);
     }),

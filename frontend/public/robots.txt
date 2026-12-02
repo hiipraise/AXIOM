@@ -3,13 +3,12 @@ Allow: /
 
 # Public job board and explore pages — indexable
 Allow: /jobs/explore
-Allow: /jobs/axiom
 Allow: /explore
 Allow: /cv/
 Allow: /profile/
 Allow: /company/
 Allow: /about
-Allow: /why-axiom
+Allow: /why-proofwright
 Allow: /terms
 Allow: /privacy
 Allow: /recruiter/help

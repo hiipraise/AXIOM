@@ -67,7 +67,7 @@ export default function CVShareCard({
           zIndex: 1,
         }}
       >
-        {/* Header: AXIOM logo + brand */}
+        {/* Header: Proofwright logo + brand */}
         <div
           style={{
             display: "flex",
@@ -78,7 +78,7 @@ export default function CVShareCard({
         >
           <img
             src="/axiom_bg.png"
-            alt="AXIOM"
+            alt="Proofwright"
             style={{
               width: 36,
               height: 36,
@@ -95,7 +95,7 @@ export default function CVShareCard({
               fontFamily: "Inter, sans-serif",
             }}
           >
-            AXIOM CV
+            Proofwright CV
           </span>
         </div>
 

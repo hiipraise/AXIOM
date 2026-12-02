@@ -35,7 +35,7 @@ export default function CVTeaserSection() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
         >
-          Browse public CVs from the AXIOM community. Search by role, skill, or industry — each CV
+          Browse public CVs from the Proofwright community. Search by role, skill, or industry — each CV
           respects its owner's privacy settings.
         </motion.p>
 
@@ -49,7 +49,7 @@ export default function CVTeaserSection() {
           <div className="relative aspect-[4/3] rounded-2xl bg-ash border border-ash-border overflow-hidden shadow-sm">
             <img
               src="/assets/screenshots/cv_teaser_browse.png"
-              alt="Public CV browse page showing real CVs from the AXIOM community"
+              alt="Public CV browse page showing real CVs from the Proofwright community"
               className="w-full h-full object-cover"
               loading="lazy"
               onError={(e) => {

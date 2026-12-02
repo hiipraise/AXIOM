@@ -17,7 +17,7 @@ export default function CTASection() {
           <div className="relative rounded-[1.75rem] border border-ash-border bg-white p-2 shadow-2xl shadow-ink/10">
             <img
               src="/assets/screenshots/guest_cv_editor.png"
-              alt="Guest CV editor preview in AXIOM"
+              alt="Guest CV editor preview in Proofwright"
               className="aspect-[16/11] w-full rounded-[1.25rem] object-cover object-left-top"
               loading="lazy"
             />

@@ -220,7 +220,7 @@ export default function SectionSuggestionsPanel({
                         onNavigateToSection(section);
                         onClose();
                       }}
-                      className="text-[10px] text-axiom hover:underline"
+                      className="text-[10px] text-brand hover:underline"
                     >
                       Open section
                     </button>

@@ -145,7 +145,7 @@ export default function HistoryDrawer({ cvId, currentData, onRestore, onClose }:
                 </div>
                 <button
                   onClick={() => onRestore(entry.snapshot)}
-                  className="mt-2 w-full flex items-center justify-center gap-1.5 text-[11px] bg-axiom text-white rounded py-1.5 hover:bg-axiom-dark transition-colors"
+                  className="mt-2 w-full flex items-center justify-center gap-1.5 text-[11px] bg-brand text-white rounded py-1.5 hover:bg-brand-dark transition-colors"
                 >
                   <RotateCcw size={11} /> Restore this version
                 </button>

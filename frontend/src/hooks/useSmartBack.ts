@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
  * directly (e.g. via a shared link, bookmark, or external redirect).
  *
  * Usage:
- *   const goBack = useSmartBack("/jobs/axiom");
+ *   const goBack = useSmartBack("/jobs/explore");
  *   <button onClick={goBack}>← Back</button>
  */
 export function useSmartBack(fallback = "/") {

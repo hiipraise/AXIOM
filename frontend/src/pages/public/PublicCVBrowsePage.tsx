@@ -29,7 +29,7 @@ export default function PublicCVBrowsePage() {
 
   return (
     <>
-      <Seo title="Explore Public CVs" description="Browse CVs from the AXIOM community — discover professionals by role, skills, and industry." />
+      <Seo title="Explore Public CVs" description="Browse CVs from the Proofwright community — discover professionals by role, skills, and industry." />
       <Navbar />
       <main className="min-h-screen bg-ash">
         <div className="max-w-6xl mx-auto px-4 pt-28 pb-16">
@@ -37,7 +37,7 @@ export default function PublicCVBrowsePage() {
           <div className="text-center mb-10">
             <h1 className="font-display text-3xl font-bold text-ink">Explore public CVs</h1>
             <p className="text-sm text-ink-muted mt-2 max-w-lg mx-auto">
-              Discover CVs from the AXIOM community. Search by role, skill, or username — each CV respects its owner's privacy settings.
+              Discover CVs from the Proofwright community. Search by role, skill, or username — each CV respects its owner's privacy settings.
             </p>
           </div>
 

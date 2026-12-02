@@ -23,12 +23,12 @@ export default function LegalPage() {
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">Terms of Use</h2>
             <p className="mt-3">
-              AXIOM provides tools for CV creation, job discovery, application tracking,
+              Proofwright provides tools for CV creation, job discovery, application tracking,
               and interview preparation. Users are responsible for
               the accuracy of information they enter and submit through the platform.
             </p>
             <p className="mt-3">
-              Do not use AXIOM to submit false, misleading, unlawful, abusive, or
+              Do not use Proofwright to submit false, misleading, unlawful, abusive, or
               infringing content. We may limit or suspend access where use harms the
               platform, other users, or third-party services.
             </p>
@@ -37,7 +37,7 @@ export default function LegalPage() {
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">Privacy Policy</h2>
             <p className="mt-3">
-              AXIOM stores account details, CV content, application records, interview
+              Proofwright stores account details, CV content, application records, interview
               records, feedback, and platform analytics needed to
               operate the service. Authentication cookies are HttpOnly where supported.
             </p>
@@ -51,7 +51,7 @@ export default function LegalPage() {
           <div>
             <h2 className="font-display text-2xl font-bold text-ink">Contact</h2>
             <p className="mt-3">
-              For privacy, support, or legal requests, contact AXIOM through{" "}
+              For privacy, support, or legal requests, contact Proofwright through{" "}
             <button
               onClick={() => setShowContact(true)}
               className="underline hover:no-underline cursor-pointer font-medium text-ink-muted hover:text-ink transition-colors"

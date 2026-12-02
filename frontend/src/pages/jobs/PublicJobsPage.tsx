@@ -132,7 +132,7 @@ export default function PublicJobsPage() {
             <span className="text-ash-border">|</span>
             <div className="flex items-center gap-2">
               <Briefcase size={13} className="text-ink-muted" />
-              <span className="font-display font-bold text-sm text-ink">AXIOM Jobs</span>
+              <span className="font-display font-bold text-sm text-ink">Proofwright Jobs</span>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ export default function PublicJobsPage() {
       >
         {/* ── Hero ── */}
         <div className="mb-8 text-center max-w-xl mx-auto">
-          <p className="text-xs uppercase tracking-[0.22em] text-ink-muted mb-2">AXIOM Jobs</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-ink-muted mb-2">Proofwright Jobs</p>
           <h1 className="font-display font-bold text-3xl text-ink mb-3 leading-tight">
             Real jobs. Matched to your CV.
           </h1>
@@ -309,7 +309,7 @@ export default function PublicJobsPage() {
           <div className="mt-10 text-center p-8 bg-ink text-white rounded-2xl">
             <h3 className="font-display font-bold text-xl mb-2">See how well you match each role.</h3>
             <p className="text-white/70 text-sm mb-5">
-              Sign up free. AXIOM scores your CV against any job, tailors it in one click, and writes your cover letter.
+              Sign up free. Proofwright scores your CV against any job, tailors it in one click, and writes your cover letter.
             </p>
             <div className="flex items-center justify-center gap-3">
               <Link to="/register" className="px-5 py-2.5 bg-white text-ink text-sm font-semibold rounded-xl hover:bg-ash transition-colors">

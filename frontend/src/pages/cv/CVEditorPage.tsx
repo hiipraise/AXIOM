@@ -1814,7 +1814,7 @@ export default function CVEditorPage() {
               >
                 <div className="px-5 py-4 border-b border-ash-border flex items-center justify-between flex-shrink-0">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={18} className="text-axiom" />
+                    <Sparkles size={18} className="text-brand" />
                     <span className="font-semibold text-ink">
                       AI Edit Preview
                     </span>
@@ -1854,7 +1854,7 @@ export default function CVEditorPage() {
                       setIsDirty(true);
                       toast.success("AI edits applied");
                     }}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-axiom text-white rounded-lg hover:bg-axiom-dark transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-brand text-white rounded-lg hover:bg-brand-dark transition-colors"
                   >
                     <CheckCircle size={16} /> Accept
                   </button>

@@ -24,7 +24,7 @@ export default {
           border: '#E2E8F0',
         },
         accent: '#0F172A',
-        axiom: {
+        brand: {
           DEFAULT: '#6366F1',
           light: '#818CF8',
           dark: '#4F46E5',

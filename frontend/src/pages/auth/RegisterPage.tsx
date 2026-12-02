@@ -134,7 +134,7 @@ export default function RegisterPage() {
             to="/"
             className="font-display text-3xl font-bold text-ink tracking-tight"
           >
-            AXIOM
+            Proofwright
           </Link>
           <p className="text-sm text-ink-muted mt-1">Create your account</p>
         </div>

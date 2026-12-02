@@ -129,7 +129,7 @@ export default function InterviewStartPage() {
         <div className="mb-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="rounded-3xl bg-ink p-8 text-white shadow-sm">
             <p className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-white/60">
-              <Brain size={15} /> AXIOM Interview Prep
+              <Brain size={15} /> Proofwright Interview Prep
             </p>
             <h1 className="font-display text-4xl font-bold tracking-tight">
               Practise for the role you actually applied to.

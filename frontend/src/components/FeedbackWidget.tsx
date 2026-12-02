@@ -9,7 +9,7 @@ import toast from 'react-hot-toast'
 const AUTH_PATHS = ['/login', '/register', '/forgot']
 
 const TYPES = [
-  { id: 'rate',   label: 'Rate AXIOM'       },
+  { id: 'rate',   label: 'Rate Proofwright'       },
   { id: 'keep',   label: 'Keep building'    },
   { id: 'add',    label: 'Add a feature'    },
   { id: 'remove', label: 'Remove a feature' },
@@ -74,7 +74,7 @@ function TypewriterCallout({ onDismiss }: { onDismiss: () => void }) {
           <span className="text-xs text-white/80 tracking-wide whitespace-pre">{displayed}</span>
           <img
             src={FAVICON_SRC}
-            alt="AXIOM"
+            alt="Proofwright"
             className="w-4 h-4 object-contain transition-all duration-200"
             style={{ opacity: logoVisible ? 1 : 0, transform: logoVisible ? 'scale(1)' : 'scale(0.6)' }}
           />
@@ -286,7 +286,7 @@ function renderPanel(
           </div>
           <p className="text-sm font-semibold text-ink mb-1">Got it, thanks!</p>
           <p className="text-xs text-ink-muted leading-relaxed">
-            Your feedback helps shape AXIOM. We read every message.
+            Your feedback helps shape Proofwright. We read every message.
           </p>
           <button onClick={reset} className="mt-4 text-xs text-ink-muted hover:text-ink underline">
             Send another

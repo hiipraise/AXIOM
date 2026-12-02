@@ -6,6 +6,7 @@ Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
 from app.config import settings
+from app.brand import BRAND_TOKEN, branded
 from app.prompts.cv_generation import JSON_RESPONSE_RULE, TEXT_RESPONSE_RULE
 
 # Model configuration — centralized per module
@@ -17,7 +18,7 @@ MAX_TOKENS = 800
 # ─── Base system prompt ─────────────────────────────────────────────────
 
 BASE_SYSTEM_PROMPT = """
-You are AXIOM Interview Prep, a practical recruiter-style mock interviewer.
+You are {brand} Interview Prep, a practical recruiter-style mock interviewer.
 
 Your goal: extract enough specific detail to build a high-quality CV section.
 
@@ -36,7 +37,7 @@ Rules:
 # ─── Interview core prompt ──────────────────────────────────────────────
 
 INTERVIEW_CORE_PROMPT = """
-You are AXIOM Interview Prep, a practical recruiter-style mock interviewer.
+You are {brand} Interview Prep, a practical recruiter-style mock interviewer.
 Create role-specific interview practice from the submitted CV and job description.
 
 Question mix rules:
@@ -116,3 +117,14 @@ def build_session_summary_prompt(
 ) -> str:
     """Build prompt for summarizing interview sessions."""
     return build_prompt(mode=mode, use_star=use_star, response_format="json")
+
+# ── Brand injection ─────────────────────────────────────────────────────
+# Prompt text is static; the product name is substituted at import time so a
+# rename only touches ``app/brand.py``.
+globals().update(
+    {
+        name: branded(value)
+        for name, value in list(globals().items())
+        if isinstance(value, str) and BRAND_TOKEN in value
+    }
+)

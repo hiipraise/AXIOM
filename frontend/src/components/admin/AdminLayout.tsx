@@ -37,7 +37,7 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
     <>
       <div className="px-4 py-4 border-b border-ash-border">
         <span className="font-display text-sm font-bold text-ink">
-          AXIOM Admin
+          Proofwright Admin
         </span>
         <button
           onClick={() => {
@@ -141,7 +141,7 @@ export default function AdminLayout() {
         }}
       >
         <span className="font-display text-sm font-bold text-ink">
-          AXIOM Admin
+          Proofwright Admin
         </span>
         <button
           onClick={() => setOpen(true)}

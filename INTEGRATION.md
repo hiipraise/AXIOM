@@ -1,6 +1,6 @@
-# Integrating AXIOM into another web application
+# Integrating Proofwright into another web application
 
-This guide describes how to reuse AXIOM (CV builder + AI review + job matching + interview prep)
+This guide describes how to reuse Proofwright (CV builder + AI review + job matching + interview prep)
 inside an existing product, without forking the codebase.
 
 Everything below is verified against the code in this repository:
@@ -19,24 +19,24 @@ Everything below is verified against the code in this repository:
 
 | Model | Best for | Effort | What you get |
 |---|---|---|---|
-| **A. Headless REST** | You have your own UI and want AXIOM's CV schema, AI and export behind your product | Medium | Full control; you render everything |
-| **B. Reverse proxy / sibling subdomain** | You want AXIOM's complete UI inside your product's navigation | Low | Entire app, first-party cookies, no CORS work |
+| **A. Headless REST** | You have your own UI and want Proofwright's CV schema, AI and export behind your product | Medium | Full control; you render everything |
+| **B. Reverse proxy / sibling subdomain** | You want Proofwright's complete UI inside your product's navigation | Low | Entire app, first-party cookies, no CORS work |
 | **C. Iframe embed** | Marketing site, portal, quick "build your CV" tab | Very low | Full UI without auth/state sharing |
 | **D. Public CV embed** | Recruiter pages, talent directories, portfolio sites | Very low | Read-only CV + PDF/DOCX links |
 
 You can combine them (for example B for the app and D for shareable public pages).
 
 ### A. Headless REST
-Your app authenticates to AXIOM with a bearer token, stores the CV JSON in AXIOM through
+Your app authenticates to Proofwright with a bearer token, stores the CV JSON in Proofwright through
 `/api/v1/cv`, calls the AI endpoints, and streams PDF/DOCX exports back to your users. Users can be
-invisible to AXIOM's own UI, or you can link them to it later.
+invisible to Proofwright's own UI, or you can link them to it later.
 
 ### B. Reverse proxy / sibling subdomain (recommended when you want the UI)
-Serve AXIOM's built SPA and the API from **one origin**:
+Serve Proofwright's built SPA and the API from **one origin**:
 
 ```
 https://careers.example.com/          -> frontend/dist (SPA fallback to index.html)
-https://careers.example.com/api/v1/*  -> AXIOM backend (FastAPI :8000)
+https://careers.example.com/api/v1/*  -> Proofwright backend (FastAPI :8000)
 ```
 
 Because the cookie is now first-party, `SameSite` restrictions, third-party cookie blocking and
@@ -53,7 +53,7 @@ The SPA ships no `X-Frame-Options`/`frame-ancestors` header (only API responses 
 
 - Browsers block third-party cookies inside cross-site iframes, so the framed app falls back to its
   bearer-token mode. The token lives in the iframe's own storage and is not visible to the parent.
-- AXIOM does **not** expose a `postMessage` API. The parent page cannot read the finished CV or
+- Proofwright does **not** expose a `postMessage` API. The parent page cannot read the finished CV or
   login state out of the frame; if you need that, use model A or add a small bridge you own.
 - Your own page's CSP must allow the frame (`frame-src https://cv.example.com`).
 
@@ -79,8 +79,8 @@ Public CVs need no auth and are redacted server-side according to the owner's pr
 
 ```dotenv
 ENV=production
-MONGO_URL=mongodb://user:pass@mongo:27017/axiom?authSource=admin
-DB_NAME=axiom
+MONGO_URL=mongodb://user:pass@mongo:27017/proofwright?authSource=admin
+DB_NAME=proofwright
 JWT_SECRET=<64+ random chars>
 JWT_EXPIRE_MINUTES=1440
 GROQ_API_KEY=<key>
@@ -90,7 +90,7 @@ ALLOWED_ORIGINS=https://careers.example.com
 ADMIN_USERNAME=<admin>
 ADMIN_EMAIL=<admin@example.com>
 ADMIN_PASSWORD=<strong password>
-MEDIA_DIR=/data/axiom-media
+MEDIA_DIR=/data/proofwright-media
 ```
 
 Production startup **refuses to boot** if `JWT_SECRET`, `MONGO_URL`, `ADMIN_PASSWORD` or
@@ -112,7 +112,7 @@ other origin are rejected by the browser.
 
 ### Health checks
 
-- `GET /health` → `{"status":"ok","service":"AXIOM API","playwright":true|false|null}`; returns
+- `GET /health` → `{"status":"ok","service":"Proofwright API","playwright":true|false|null}`; returns
   `503` if MongoDB does not answer. `playwright: null` means the browser has not been started yet
   (it is lazy — the first HTML→PDF export starts it).
 - `GET /` → service banner.
@@ -126,7 +126,7 @@ other origin are rejected by the browser.
 
 | Transport | How | Who uses it |
 |---|---|---|
-| HttpOnly cookie `axiom_token` | Set automatically on `POST /auth/login`, `/register`, `/register-with-cv` | AXIOM's SPA |
+| HttpOnly cookie `axiom_token` | Set automatically on `POST /auth/login`, `/register`, `/register-with-cv` | Proofwright's SPA |
 | `Authorization: Bearer <jwt>` | Read from the header; issued in the response body **only** when `X-Return-Token: true` is sent on login/register | Your server, mobile apps, iframes |
 
 Priority: cookie first, then bearer header (`_extract_token`). Middleware also honours a revoke
@@ -139,7 +139,7 @@ settings — set the real environment variable (docker-compose does this).
 ### Login for a headless client
 
 ```bash
-curl -sS -X POST https://axiom.example.com/api/v1/auth/login \
+curl -sS -X POST https://proofwright.example.com/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -H 'X-Return-Token: true' \
   -d '{"username":"jane","password":"correct horse"}'
@@ -162,34 +162,34 @@ at startup.
 ### Roles
 
 `user` < `staff` < `admin` < `superadmin`. Admin/staff endpoints (`/admin/*`, `/analytics/*`
-aggregates, `/email/*`) are gated by `require_role`. Your integration should create one AXIOM
+aggregates, `/email/*`) are gated by `require_role`. Your integration should create one Proofwright
 `user` per end user; use `staff`/`admin` only for your own operators.
 
 ### SSO from your existing app
 
 Three workable patterns, in order of preference:
 
-1. **Server-side credential exchange (recommended).** Your backend holds an AXIOM account per
+1. **Server-side credential exchange (recommended).** Your backend holds an Proofwright account per
    user and logs in with `X-Return-Token` server-side, keeping the token in your session store.
-   Your frontend never sees it; your BFF proxies calls to AXIOM.
-2. **Guest-first, account on demand.** Let users build a CV in AXIOM's guest editor, then call
+   Your frontend never sees it; your BFF proxies calls to Proofwright.
+2. **Guest-first, account on demand.** Let users build a CV in Proofwright's guest editor, then call
    `POST /api/v1/auth/register-with-cv` from your app to materialise an account with that CV.
-3. **Deep-link handoff.** AXIOM's OAuth callback already redirects to
+3. **Deep-link handoff.** Proofwright's OAuth callback already redirects to
    `{FRONTEND_URL}/oauth/callback?token=<jwt>`, and `OAuthCallbackPage` accepts a `token` query
    parameter. You can reuse that contract for a handoff, but a JWT in a URL is visible in
    history, referrers and logs. If you do it: short-lived tokens only, `Referrer-Policy: no-referrer`
    on the redirect, and rotate `JWT_SECRET`/revoke on abuse. Prefer 1 or 2.
 
-AXIOM has no SAML/OIDC provider mode and no "mint a token for arbitrary user" endpoint. Do not
-try to forge tokens; issue them only through AXIOM's own auth routes.
+Proofwright has no SAML/OIDC provider mode and no "mint a token for arbitrary user" endpoint. Do not
+try to forge tokens; issue them only through Proofwright's own auth routes.
 
 ### User identity mapping
 
-AXIOM usernames are unique case-insensitively, 3–30 chars, `[A-Za-z0-9_-]`. Keep a mapping table in
-your app (`external_user_id → axiom_user_id/username`). Do not try to force your own user IDs into
-AXIOM — IDs are Mongo ObjectIds. If your users change usernames, propagate with
+Proofwright usernames are unique case-insensitively, 3–30 chars, `[A-Za-z0-9_-]`. Keep a mapping table in
+your app (`external_user_id → proofwright_user_id/username`). Do not try to force your own user IDs into
+Proofwright — IDs are Mongo ObjectIds. If your users change usernames, propagate with
 `POST /api/v1/auth/change-username/*` (14-day cooldown) or keep your own display name and leave the
-AXIOM username stable.
+Proofwright username stable.
 
 ---
 
@@ -258,7 +258,7 @@ Themes: `minimal`, `classic`, `sharp`, `executive`, `nordic`, `terracotta`, `for
 `midnight`, `sunrise`, `sage`, `charcoal`, `amber`.
 Templates: `standard`, `atlas`, `horizon`, `pulse`, `grid`, `minimal-pro` (see
 `frontend/src/lib/cvTemplateRegistry.ts` / `cvThemes.ts`). Persist these strings if you re-render
-through AXIOM's export endpoints; they only affect PDF/HTML output.
+through Proofwright's export endpoints; they only affect PDF/HTML output.
 
 ### Errors
 
@@ -327,7 +327,7 @@ Node 18+ (global `fetch`), no dependencies.
 ```ts
 type Json = Record<string, unknown>;
 
-export class AxiomClient {
+export class ProofwrightClient {
   private token: string | null = null;
 
   constructor(private readonly baseUrl: string) {}
@@ -343,7 +343,7 @@ export class AxiomClient {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(`AXIOM ${res.status}: ${(body as Json).detail ?? res.statusText}`);
+      throw new Error(`Proofwright ${res.status}: ${(body as Json).detail ?? res.statusText}`);
     }
     return (await res.json()) as T;
   }
@@ -354,7 +354,7 @@ export class AxiomClient {
       headers: { "X-Return-Token": "true" },
       body: JSON.stringify({ username, password }),
     });
-    if (!data.token) throw new Error("AXIOM did not return a bearer token");
+    if (!data.token) throw new Error("Proofwright did not return a bearer token");
     this.token = data.token;
     return data.user;
   }
@@ -407,25 +407,25 @@ const res = await fetch(`${base}/api/v1/cv/upload-cv`, {
   body: fd,
 });
 const { data } = await res.json();      // CVData
-await axiom.createCv("Imported CV", data);
+await proofwright.createCv("Imported CV", data);
 ```
 
 ### 6.2 Express BFF proxy (first-party cookie)
 
-Keeps AXIOM's cookie on your origin and keeps the AXIOM origin off the browser.
+Keeps Proofwright's cookie on your origin and keeps the Proofwright origin off the browser.
 
 ```ts
 import express from "express";
 
 const app = express();
-const AXIOM = "https://careers.example.com"; // the public AXIOM origin (model B)
+const Proofwright = "https://careers.example.com"; // the public Proofwright origin (model B)
 
-app.use("/axiom-api", express.json(), async (req, res) => {
-  const upstream = await fetch(`${AXIOM}/api/v1${req.url}`, {
+app.use("/proofwright-api", express.json(), async (req, res) => {
+  const upstream = await fetch(`${Proofwright}/api/v1${req.url}`, {
     method: req.method,
     headers: {
       "content-type": req.headers["content-type"] ?? "application/json",
-      // Forward the browser's AXIOM cookie if you are fronting the same origin
+      // Forward the browser's Proofwright cookie if you are fronting the same origin
       cookie: req.headers.cookie ?? "",
     },
     body: ["GET", "HEAD"].includes(req.method) ? undefined : JSON.stringify(req.body),
@@ -447,7 +447,7 @@ For file downloads (`/export/...`) skip `express.json()` and pipe the body throu
 <div style="position:relative;width:100%;max-width:1280px">
   <iframe
     src="https://cv.example.com/guest"
-    title="Build your CV with AXIOM"
+    title="Build your CV with Proofwright"
     style="width:100%;height:900px;border:0"
     allow="clipboard-write"
     loading="lazy"
@@ -490,7 +490,7 @@ visibility per CV with `is_public` plus the `show_*` flags.
 
 ```ts
 // Guest data lives in the browser session while the user is unregistered.
-await fetch(`${axiom}/api/v1/auth/register-with-cv`, {
+await fetch(`${proofwright}/api/v1/auth/register-with-cv`, {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-Return-Token": "true" },
   body: JSON.stringify({
@@ -510,17 +510,17 @@ matches `/auth/register` (username pattern/length, unique username and email, pa
 
 ## 7. Multi-tenancy and data isolation
 
-AXIOM is a **single-tenant application with per-user isolation**, not a multi-tenant SaaS:
+Proofwright is a **single-tenant application with per-user isolation**, not a multi-tenant SaaS:
 
 - Every CV, saved job, notification and interview session is scoped by `owner_id`/`user_id` and
   checked in each route; there are no "organisations" or team workspaces.
 - Public CVs are globally browsable through `/api/v1/public/cvs/browse`.
 - Admin endpoints (`/api/v1/admin/*`) can read all users and CVs. Never give your end users a
   `staff`/`admin`/`superadmin` role.
-- Interviews are tied to a `cv_id`, so one AXIOM account per end user keeps data clean.
+- Interviews are tied to a `cv_id`, so one Proofwright account per end user keeps data clean.
 
-If you need tenant isolation, run **one AXIOM deployment per tenant** (separate Mongo database and
-`JWT_SECRET`), or keep tenant data in your own system and use AXIOM only for the AI/export calls
+If you need tenant isolation, run **one Proofwright deployment per tenant** (separate Mongo database and
+`JWT_SECRET`), or keep tenant data in your own system and use Proofwright only for the AI/export calls
 in model A.
 
 ---
@@ -548,11 +548,11 @@ per replica. Budget Groq tokens yourself: each AI call is a Groq completion bill
 There are **no outbound webhooks or event streams**. Integration options:
 
 - Poll `GET /api/v1/notifications?skip=0&limit=50` and `GET /api/v1/notifications/count`.
-- Use AXIOM's web push: `POST /api/v1/notifications/push/subscribe` with the browser's
+- Use Proofwright's web push: `POST /api/v1/notifications/push/subscribe` with the browser's
   `PushSubscription` (requires `VAPID_*` keys). Subscriptions are per user and per browser.
 - Stream AI chat tokens from `POST /api/v1/cv/ai/chat/stream` (SSE) if you proxy it; proxies must
   not buffer that route.
-- Listen to your own DB changes; AXIOM writes CVs synchronously through the REST API.
+- Listen to your own DB changes; Proofwright writes CVs synchronously through the REST API.
 
 ---
 
@@ -563,7 +563,7 @@ There are **no outbound webhooks or event streams**. Integration options:
   node with a shared Mongo, or mount `MEDIA_DIR` on shared storage.
 - **PDF generation:** the first HTML→PDF request starts Chromium (hundreds of MB RAM). Cache hits
   are served from MongoDB (`pdf_cache`, 1-hour TTL) and invalidated by
-  `POST /api/v1/export/invalidate-cache/{cv_id}` — AXIOM calls this after CV updates.
+  `POST /api/v1/export/invalidate-cache/{cv_id}` — Proofwright calls this after CV updates.
 - **Backups:** MongoDB is the system of record (users, CV JSON, history, analytics). Back up
   `MEDIA_DIR` only if interview recordings matter to you.
 - **Migrations:** indexes and the super admin are created at startup; there are no migration
@@ -582,10 +582,10 @@ There are **no outbound webhooks or event streams**. Integration options:
       `?token=` URLs.
 - [ ] Create end users with role `user`; reserve `staff`/`admin` for operators.
 - [ ] Block `/docs` and `/openapi.json` at your edge if the API is public.
-- [ ] Rate limit your own BFF as well — AXIOM's limiter is a backstop, not a WAF.
+- [ ] Rate limit your own BFF as well — Proofwright's limiter is a backstop, not a WAF.
 - [ ] If embedding, set `frame-src` deliberately and be aware the app has no `postMessage` bridge.
 - [ ] Treat `<` `>` and HTML from CV text as untrusted when rendering public CV data yourself
-      (AXIOM's own PDF pipeline escapes it).
+      (Proofwright's own PDF pipeline escapes it).
 - [ ] For GDPR-style deletion, call `DELETE /api/v1/auth/delete-account` (removes CVs, history,
       jobs, notifications, interviews) rather than deleting Mongo documents by hand.
 

@@ -69,7 +69,7 @@ const SECTIONS: FAQSection[] = [
     icon: Wallet,
     items: [
       {
-        q: "Is AXIOM really free?",
+        q: "Is Proofwright really free?",
         a: (
           <span>
             Yes — every feature is free. There are no paid plans, no tiers, and
@@ -92,7 +92,7 @@ const SECTIONS: FAQSection[] = [
         ),
       },
       {
-        q: "Will AXIOM ever charge for features?",
+        q: "Will Proofwright ever charge for features?",
         a: (
           <span>
             There are no current plans to charge. If that ever changes, existing
@@ -205,10 +205,10 @@ const SECTIONS: FAQSection[] = [
         ),
       },
       {
-        q: "What data does AXIOM store about me?",
+        q: "What data does Proofwright store about me?",
         a: (
           <span>
-            AXIOM stores your CV data, saved jobs, interview session history,
+            Proofwright stores your CV data, saved jobs, interview session history,
             and account details. You can download all your data as a JSON file
             from Account settings, or delete your account entirely, which
             removes all associated data. See the{" "}
@@ -229,11 +229,11 @@ const SECTIONS: FAQSection[] = [
     icon: Briefcase,
     items: [
       {
-        q: "Where do the jobs on AXIOM come from?",
+        q: "Where do the jobs on Proofwright come from?",
         a: (
           <span>
             Jobs are aggregated from multiple external sources including Adzuna
-            and Remotive. AXIOM does not host job listings directly — the board
+            and Remotive. Proofwright does not host job listings directly — the board
             indexes roles from these partners so you can search them all in one
             place. Each listing links to the original posting for applications.
           </span>
@@ -253,11 +253,11 @@ const SECTIONS: FAQSection[] = [
         ),
       },
       {
-        q: "Can I apply to jobs directly on AXIOM?",
+        q: "Can I apply to jobs directly on Proofwright?",
         a: (
           <span>
             No — all applications are handled on the original job board or
-            company website. AXIOM helps you prepare: you can tailor your CV to
+            company website. Proofwright helps you prepare: you can tailor your CV to
             the role, generate a cover letter, and save jobs for later review.
           </span>
         ),
@@ -285,7 +285,7 @@ export default function FAQPage() {
     <div className="min-h-screen bg-white">
       <Seo
         title="Frequently Asked Questions"
-        description="Answers to common questions about AXIOM's free platform, account recovery, CV privacy, and job sources."
+        description="Answers to common questions about Proofwright's free platform, account recovery, CV privacy, and job sources."
       />
       <Navbar />
       <main className="mx-auto max-w-3xl px-5 pb-16 pt-28">
@@ -296,7 +296,7 @@ export default function FAQPage() {
           Frequently Asked Questions
         </h1>
         <p className="mt-4 text-sm leading-7 text-ink-muted">
-          Quick answers to the most common questions about AXIOM.
+          Quick answers to the most common questions about Proofwright.
         </p>
 
         <div className="mt-12 space-y-10">
@@ -329,7 +329,7 @@ export default function FAQPage() {
             Get started free
           </Link>
           <Link to="/about" className="btn-secondary">
-            About AXIOM
+            About Proofwright
           </Link>
         </div>
       </main>

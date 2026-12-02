@@ -1,4 +1,4 @@
-# AXIOM — AI CV / Resume Generator
+# Proofwright — AI CV / Resume Generator
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-yellow" alt="License: MIT" />
@@ -20,7 +20,7 @@ Zero-cliché, ATS-safe, AI-powered CV generator with job search, cover letters a
 - **PDF**: Playwright/Chromium HTML→PDF + ReportLab, QR verification, PDF/A option, DOCX/TXT export
 - **Auth**: HttpOnly cookie JWT session (browser) + optional bearer token for mobile/non-cookie clients
 
-**Integrating AXIOM into another web application?** See [INTEGRATION.md](INTEGRATION.md) for the
+**Integrating Proofwright into another web application?** See [INTEGRATION.md](INTEGRATION.md) for the
 headless API, reverse-proxy, embedding and public-CV integration models.
 
 ---
@@ -97,7 +97,7 @@ Settings are loaded by Pydantic from `.env` (or process environment).
 |---|---|
 | `ENV` | `development` or `production` (production enables HTTPS redirect, secure cookies and startup secret checks) |
 | `MONGO_URL` | MongoDB connection string |
-| `DB_NAME` | Database name (default `axiom`) |
+| `DB_NAME` | Database name (default `proofwright`) |
 | `JWT_SECRET` | JWT signing secret. **Required in production**; in development a random per-process secret is generated, so sessions die on restart |
 | `JWT_EXPIRE_MINUTES` | Token lifetime, default `1440` (24 hours) |
 | `GROQ_API_KEY` | Groq API key (required for AI features, required in production) |
@@ -127,7 +127,7 @@ OAuth callback URLs to register with the providers:
 - 10 structured sections: Personal Info, Summary, Skills, Experience, Education, Certifications, Projects, Awards, Languages, Volunteer
 - Targeting context per CV: career level, industry, target role, pasted job description
 - AI interview mode — answer questions, AI builds the structure
-- Import an existing PDF or AXIOM JSON export
+- Import an existing PDF or Proofwright JSON export
 - AI Assist panel: chat, apply edits, align to a job description, per-section suggestions, tone adjustment
 - ATS simulation and keyword-gap analysis with saved analytics history
 - Skill-gap engine with market demand data, course suggestions and peer endorsements
@@ -175,7 +175,7 @@ audit log, feedback, announcements, push subscriptions and email composition.
 ## Project Structure
 
 ```
-axiom/
+proofwright/
 ├── backend/
 │   ├── main.py                 # app factory, CORS, security headers, router mounting (/api/v1)
 │   ├── requirements.txt
@@ -205,7 +205,7 @@ axiom/
 │   └── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
-├── INTEGRATION.md              # how to embed/consume AXIOM from another app
+├── INTEGRATION.md              # how to embed/consume Proofwright from another app
 └── README.md
 ```
 
@@ -328,7 +328,7 @@ default **100/min**, auth **5/min** (login **10/min**), AI **20/min**.
 
 ## Integration
 
-To consume AXIOM from an existing product — headless REST, reverse proxy/subdomain, iframe embed,
+To consume Proofwright from an existing product — headless REST, reverse proxy/subdomain, iframe embed,
 or read-only public CV embedding — read [INTEGRATION.md](INTEGRATION.md). It covers the auth
 contract, CORS/cookie rules, the CV JSON schema, endpoint map, code samples, multi-tenant limits,
 rate limits and deployment checklist.

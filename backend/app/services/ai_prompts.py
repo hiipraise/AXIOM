@@ -1,6 +1,6 @@
 # app/services/ai_prompts.py
 """
-AXIOM prompt system — v2.
+Proofwright prompt system — v2.
 
 Imports all shared constants from app.prompts.cv_generation to avoid
 definition duplication across the prompt modules.

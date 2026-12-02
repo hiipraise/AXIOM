@@ -95,7 +95,7 @@ export default function PublicProfilePage() {
             <ArrowLeft size={13} /> Back
           </button>
           <span className="text-ash-border text-xs">|</span>
-          <span className="font-display font-bold text-ink text-sm">AXIOM</span>
+          <span className="font-display font-bold text-ink text-sm">Proofwright</span>
         </div>
         <Link to="/jobs" className="text-xs text-ink-muted hover:text-ink transition-colors">Browse jobs</Link>
       </div>
