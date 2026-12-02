@@ -1,5 +1,6 @@
 // frontend/eslint.config.js
 import js from '@eslint/js';
+import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import react from 'eslint-plugin-react';
 import typescriptEslint from '@typescript-eslint/eslint-plugin';
@@ -11,6 +12,9 @@ export default [
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       parser: tsParser,
+      // Without these, every window/document/localStorage reference is flagged
+      // as no-undef and the lint run is useless noise.
+      globals: { ...globals.browser, ...globals.node },
       parserOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
@@ -33,6 +37,9 @@ export default [
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // TypeScript already errors on undefined identifiers, and no-undef only
+      // produces false positives for type-only uses such as `React.FC`.
+      'no-undef': 'off',
     },
     settings: {
       react: {

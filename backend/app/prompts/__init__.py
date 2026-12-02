@@ -9,29 +9,37 @@ Split from ai_prompts.py to improve maintainability:
 - review.py: CV review prompts
 """
 
-from app.prompts.cv_generation import (
-    build_prompt as cv_generation_build_prompt,
+from app.prompts.cover_letter import (
+    MAX_TOKENS,
     MODEL_NAME,
     TEMPERATURE,
-    MAX_TOKENS,
-)
-from app.prompts.interview import (
-    build_prompt as interview_build_prompt,
-    MODEL_NAME,
-    TEMPERATURE,
-    MAX_TOKENS,
 )
 from app.prompts.cover_letter import (
     build_prompt as cover_letter_build_prompt,
+)
+from app.prompts.cv_generation import (
+    MAX_TOKENS,
     MODEL_NAME,
     TEMPERATURE,
+)
+from app.prompts.cv_generation import (
+    build_prompt as cv_generation_build_prompt,
+)
+from app.prompts.interview import (
     MAX_TOKENS,
+    MODEL_NAME,
+    TEMPERATURE,
+)
+from app.prompts.interview import (
+    build_prompt as interview_build_prompt,
+)
+from app.prompts.review import (
+    MAX_TOKENS,
+    MODEL_NAME,
+    TEMPERATURE,
 )
 from app.prompts.review import (
     build_prompt as review_build_prompt,
-    MODEL_NAME,
-    TEMPERATURE,
-    MAX_TOKENS,
 )
 
 __all__ = [

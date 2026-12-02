@@ -1,6 +1,6 @@
+import logging
 import os
 import sys
-import logging
 
 # ── Windows: switch to ProactorEventLoop before any asyncio usage ─────────────
 if sys.platform == "win32":
@@ -9,23 +9,22 @@ if sys.platform == "win32":
     if _policy is not None:
         _asyncio.set_event_loop_policy(_policy())
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
-from contextlib import asynccontextmanager
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 
 logger = logging.getLogger(__name__)
 
-from app.config import settings
 from app.brand import API_SERVICE_LABEL, API_TITLE
-from app.database import connect_db, close_db, init_admin, ping_db
+from app.config import settings
+from app.database import close_db, connect_db, init_admin, ping_db
 from app.limiter import limiter
 from app.middleware.security_headers import SecurityHeadersMiddleware
-from app.utils.errors import service_unavailable
-from app.services.html_pdf import _close_browser as _close_playwright
 from app.routers import (
     admin,
     analytics,
@@ -42,6 +41,9 @@ from app.routers import (
     public,
     search,
 )
+from app.services.html_pdf import _close_browser as _close_playwright
+from app.utils.errors import service_unavailable
+
 
 async def _cleanup_orphaned_recordings() -> None:
     """Delete recording files on disk that no longer have a DB record."""

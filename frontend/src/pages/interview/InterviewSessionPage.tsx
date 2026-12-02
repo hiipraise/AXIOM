@@ -84,15 +84,8 @@ export default function InterviewSessionPage() {
     localStorage.setItem("axiom_voice_mode", String(value));
   };
 
-  if (isLoading || !session) return <div className="p-8">Loading interview...</div>;
-
-  const progressPct = session.question_count
-    ? Math.round((session.answered_count / session.question_count) * 100)
-    : 0;
-
-  // use_star comes from the backend — typed as optional on InterviewSessionDetail
-  const useStar = (session as InterviewSessionDetail & { use_star?: boolean }).use_star;
-
+  // Declared before the early return below: hooks must run in the same order on
+  // every render, including the loading/empty state.
   const exitMutation = useMutation({
     mutationFn: () => interviewApi.pauseSession(sessionId),
     onSuccess: () => {
@@ -101,6 +94,15 @@ export default function InterviewSessionPage() {
     },
     onError: () => toast.error("Failed to save session"),
   });
+
+  if (isLoading || !session) return <div className="p-8">Loading interview...</div>;
+
+  const progressPct = session.question_count
+    ? Math.round((session.answered_count / session.question_count) * 100)
+    : 0;
+
+  // use_star comes from the backend — typed as optional on InterviewSessionDetail
+  const useStar = (session as InterviewSessionDetail & { use_star?: boolean }).use_star;
 
   const handleExit = () => {
     exitMutation.mutate();

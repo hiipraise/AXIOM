@@ -5,8 +5,8 @@ CV review prompts.
 Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
-from app.config import settings
 from app.brand import BRAND_NAME
+from app.config import settings
 from app.prompts.cv_generation import BANNED_WORDS
 
 # Model configuration — centralized per module

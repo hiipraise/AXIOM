@@ -69,14 +69,20 @@ export default function EmailComposePage() {
   const handleSend = () => {
     if (recipientCount > 10 || mode === 'batch') {
       setShowConfirm(true)
+    } else if (mode === 'single') {
+      sendSingle.mutate()
     } else {
-      mode === 'single' ? sendSingle.mutate() : sendBatch.mutate()
+      sendBatch.mutate()
     }
   }
 
   const confirmSend = () => {
     setShowConfirm(false)
-    mode === 'single' ? sendSingle.mutate() : sendBatch.mutate()
+    if (mode === 'single') {
+      sendSingle.mutate()
+    } else {
+      sendBatch.mutate()
+    }
   }
 
   const confirmDescription = mode === 'single'

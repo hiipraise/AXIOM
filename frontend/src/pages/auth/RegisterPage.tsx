@@ -87,7 +87,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^[a-zA-Z0-9_\-]+$/.test(form.username)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(form.username)) {
       toast.error("Username: letters, numbers, underscores, hyphens only");
       return;
     }

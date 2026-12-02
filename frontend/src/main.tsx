@@ -49,7 +49,9 @@ async function waitForBackend(): Promise<void> {
         emitProgress(88);
         return;
       }
-    } catch {}
+    } catch {
+      // Health probe failed — fall through and keep polling.
+    }
     const elapsed = Date.now() - START;
     emitProgress(8 + (elapsed / MAX_WAIT) * 74);
     await new Promise<void>((r) => setTimeout(r, POLL_MS));

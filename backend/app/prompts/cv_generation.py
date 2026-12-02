@@ -5,8 +5,8 @@ CV generation and optimization prompts.
 Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
-from app.config import settings
 from app.brand import BRAND_NAME
+from app.config import settings
 
 # Model configuration — centralized per module
 MODEL_NAME = settings.groq_model

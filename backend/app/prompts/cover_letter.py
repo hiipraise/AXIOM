@@ -5,8 +5,8 @@ Cover letter generation prompts.
 Exports build_prompt(**kwargs) -> str with model configuration constants.
 """
 
-from app.config import settings
 from app.brand import BRAND_TOKEN, branded
+from app.config import settings
 from app.prompts.cv_generation import JSON_RESPONSE_RULE, TEXT_RESPONSE_RULE
 
 # Model configuration — centralized per module

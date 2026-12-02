@@ -75,7 +75,9 @@ function writeSession(t: string | null, expiresInMs: number = DEFAULT_EXPIRY_MS,
       localStorage.removeItem(EXPIRY_KEY)
       localStorage.removeItem(REMEMBER_KEY)
     }
-  } catch {}
+  } catch {
+    // Storage blocked or unreadable — treat the session as absent.
+  }
 }
 
 export const useAuthStore = create<AuthState>(() => ({
