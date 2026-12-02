@@ -30,7 +30,7 @@ export default function PoweredBy() {
                 <Icon
                   aria-hidden="true"
                   focusable="false"
-                  className="h-5 w-5 opacity-70 transition-opacity group-hover:opacity-100"
+                  className="h-5 w-5 transition-transform group-hover:scale-110"
                   style={{ color }}
                 />
                 <span className="text-xs font-medium">{name}</span>
@@ -39,13 +39,14 @@ export default function PoweredBy() {
           ))}
         </ul>
 
-        <p className="mt-6 text-center text-[11px] leading-5 text-ink-muted">
-          Hosted services: {SERVICE_CREDITS.join(" · ")}.
-          <br className="hidden sm:block" />
-          All product names, logos and brands are the property of their respective owners and
-          are shown only to identify the tools {BRAND.productName} is built with. No
-          endorsement, sponsorship or affiliation is implied.
-        </p>
+        <div className="mx-auto mt-6 max-w-2xl space-y-1.5 text-center text-[11px] leading-5 text-ink-muted">
+          <p>Hosted services: {SERVICE_CREDITS.join(" · ")}.</p>
+          <p>
+            All product names, logos and brands are the property of their respective owners and are
+            shown only to identify the tools {BRAND.productName} is built with. No endorsement,
+            sponsorship or affiliation is implied.
+          </p>
+        </div>
       </div>
     </section>
   );

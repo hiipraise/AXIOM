@@ -249,7 +249,7 @@
             <p id="boot-percent" class="boot-loader__percent">0%</p>
 
             <div class="boot-loader__word">
-              <span class="boot-spelling" id="boot-spelling">A</span>
+              <span class="boot-spelling" id="boot-spelling">P</span>
             </div>
           </div>
         </div>
@@ -373,8 +373,11 @@
     (function () {
       var root = document.getElementById("root");
       var boot = document.querySelector(".boot-loader");
+      // React replaces #root's children on its first commit, which removes the
+      // loader. Checking root.innerHTML hid the loader immediately, because the
+      // loader itself is that content.
       var n = 0, int = setInterval(function () {
-        if (root.innerHTML.trim() || ++n > 40) {
+        if (!document.querySelector(".boot-loader") || ++n > 1000) {
           clearInterval(int);
           if (boot) boot.style.display = "none";
         }
