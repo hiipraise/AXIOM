@@ -76,6 +76,17 @@ Vite serves on `0.0.0.0:5173` and proxies `/api` to `VITE_API_URL` (default
 `http://localhost:8000`). The app itself calls `VITE_API_URL` directly with credentials, so that
 value must be the origin the browser can reach.
 
+### Tests
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+The suite runs the real FastAPI app against an in-memory MongoDB (`mongomock-motor`), so it needs
+no MongoDB, Groq key or Chromium. CI runs it on every push and pull request that touches
+`backend/` (`.github/workflows/backend-tests.yml`).
+
 ---
 
 ## Environment Variables
