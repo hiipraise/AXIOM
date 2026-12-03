@@ -150,10 +150,6 @@ export default function SharedInterviewPage() {
             ))
           )}
         </div>
-
-        <p className="mt-8 text-center text-xs text-ink-muted">
-          <b>Proofwright</b> Interview Prep
-        </p>
       </div>
     </div>
   );
