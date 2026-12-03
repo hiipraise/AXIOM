@@ -335,7 +335,7 @@ def _checkSectionHeaders(cv_data: CVData) -> tuple[list[str], list[ATSFlag]]:
         "certifications": any(c.name for c in (cv_data.certifications or [])),
         "projects":       any(p.name for p in (cv_data.projects or [])),
         "awards":         any(a.title for a in (cv_data.awards or [])),
-        "languages":      any(l.language for l in (cv_data.languages or [])),
+        "languages":      any(lang.language for lang in (cv_data.languages or [])),
         "volunteer":      any(v.organization for v in (cv_data.volunteer or [])),
     }
 
@@ -529,7 +529,7 @@ def _check_vendor_compatibility(
         if "two_column" in triggers:
             # Heuristic: check for short lines that might indicate columns
             lines = extracted_text.split("\n")
-            short_lines = [l for l in lines if 5 < len(l.strip()) < 40]
+            short_lines = [line for line in lines if 5 < len(line.strip()) < 40]
             if len(short_lines) > len(lines) * 0.3:
                 deductions += 8
                 vendor_flags.append(ATSFlag(

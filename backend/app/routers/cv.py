@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 import pdfplumber
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from pydantic import BaseModel
 
 from app.database import get_db
 from app.limiter import limiter
@@ -602,13 +603,13 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
     if filename.endswith(".json"):
         try:
             data = json.loads(content.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise bad_request("Invalid JSON file — could not parse")
+        except (json.JSONDecodeError, UnicodeDecodeError) as err:
+            raise bad_request("Invalid JSON file — could not parse") from err
         # Normalize into CVData shape
         try:
             validated = CVData(**data).model_dump()
         except Exception as e:
-            raise bad_request(f"JSON does not match CV schema: {e}")
+            raise bad_request(f"JSON does not match CV schema: {e}") from e
         return {"data": validated}
 
     # ── PDF import ─────────────────────────────────────────────────────────
@@ -621,8 +622,8 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
         except Exception as e:
             error_msg = str(e).lower()
             if "encrypt" in error_msg or "password" in error_msg:
-                raise bad_request("Encrypted or password-protected PDFs are not supported")
-            raise bad_request(f"Could not read PDF: {e}")
+                raise bad_request("Encrypted or password-protected PDFs are not supported") from e
+            raise bad_request(f"Could not read PDF: {e}") from e
         if not text.strip():
             raise bad_request("Could not extract any text from PDF — it may be a scanned image")
         extracted = await ai_service.extract_cv_from_text(text)
@@ -643,7 +644,7 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
                         table_texts.append(" | ".join(cells))
             text = "\n".join(paragraphs + table_texts)
         except Exception as e:
-            raise bad_request(f"Could not read DOCX file: {e}")
+            raise bad_request(f"Could not read DOCX file: {e}") from e
         if not text.strip():
             raise bad_request("Could not extract any text from DOCX")
         extracted = await ai_service.extract_cv_from_text(text)
@@ -760,8 +761,6 @@ async def get_courses_for_skill(request: Request, skill_name: str):
 
 
 # ATS Simulation
-
-from pydantic import BaseModel
 
 
 class ATSRequest(BaseModel):

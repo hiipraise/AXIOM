@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_claim_email: str = "admin@axiomcv.site"
 
+    # Error tracking (Sentry). Disabled unless a DSN is provided.
+    sentry_dsn: str = ""
+    sentry_release: str = ""
+    sentry_traces_sample_rate: float = 0.0
+
     class Config:
         env_file = ".env"
 

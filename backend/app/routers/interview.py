@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import aiofiles
@@ -662,8 +663,6 @@ async def get_interview_topics(
 
 
 # ─── Share results ──────────────────────────────────────────────────────────────
-
-import secrets
 
 
 @router.post("/sessions/{session_id}/share")

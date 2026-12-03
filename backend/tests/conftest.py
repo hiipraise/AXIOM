@@ -24,11 +24,12 @@ os.environ.setdefault("ADMIN_EMAIL", "admin@example.com")
 os.environ.setdefault("ADMIN_PASSWORD", secrets.token_urlsafe(24))
 
 import pytest
+from httpx import ASGITransport, AsyncClient
+from mongomock_motor import AsyncMongoMockClient
+
 from app.database import get_db
 from app.limiter import limiter
-from httpx import ASGITransport, AsyncClient
 from main import app
-from mongomock_motor import AsyncMongoMockClient
 
 
 @pytest.fixture(autouse=True)

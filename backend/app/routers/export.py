@@ -13,7 +13,7 @@ from app.middleware.auth import get_current_user
 from app.models.schemas import CVData, ExportRequest
 from app.services.docx_export import generate_docx, generate_plain_text
 from app.services.html_pdf import html_to_pdf
-from app.services.pdf_service import generate_pdf
+from app.services.pdf_service import cache_key_for_pdf, generate_pdf
 from app.utils.errors import bad_request, forbidden, not_found, too_large
 
 router = APIRouter()
@@ -40,10 +40,10 @@ async def export_html_pdf(body: ExportRequest, current_user=Depends(get_current_
     try:
         pdf_bytes = await html_to_pdf(html)
     except ValueError as e:
-        raise bad_request(str(e))
-    except Exception:
+        raise bad_request(str(e)) from e
+    except Exception as err:
         logger.exception("html-pdf generation failed")
-        raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.")
+        raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.") from err
     enforce_pdf_size_limit(pdf_bytes)
     await db.export_events.insert_one({
         "user_id": str(current_user["_id"]),
@@ -59,9 +59,6 @@ async def export_html_pdf(body: ExportRequest, current_user=Depends(get_current_
             "Content-Length": str(len(pdf_bytes)),
         },
     )
-
-
-from app.services.pdf_service import cache_key_for_pdf
 
 
 async def _get_or_create_pdf(
@@ -214,7 +211,7 @@ async def export_pdf_preview(body: dict, current_user=Depends(get_current_user),
     try:
         cv_data = CVData(**body.get("data", {}))
     except Exception as e:
-        raise bad_request(f"Invalid CV data: {e}")
+        raise bad_request(f"Invalid CV data: {e}") from e
     theme      = body.get("theme", "minimal")
     title      = body.get("title", "CV") or "CV"
     username   = body.get("username", "guest") or "guest"
@@ -227,8 +224,8 @@ async def export_pdf_preview(body: dict, current_user=Depends(get_current_user),
             theme_name=theme, page_count=page_count, public_url="",
             template=template,
         )
-    except Exception:
-        raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.")
+    except Exception as err:
+        raise HTTPException(status_code=500, detail="PDF generation failed. Please try again later.") from err
     enforce_pdf_size_limit(pdf_bytes)
     return StreamingResponse(
         io.BytesIO(pdf_bytes), media_type="application/pdf",

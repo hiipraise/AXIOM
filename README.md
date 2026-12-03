@@ -84,8 +84,18 @@ pytest
 ```
 
 The suite runs the real FastAPI app against an in-memory MongoDB (`mongomock-motor`), so it needs
-no MongoDB, Groq key or Chromium. CI runs it on every push and pull request that touches
-`backend/` (`.github/workflows/backend-tests.yml`).
+no MongoDB, Groq key or Chromium. The same CI job runs `ruff check .` before the tests
+(`.github/workflows/backend-tests.yml`), and `.github/workflows/frontend-ci.yml` runs `npm run lint`,
+`tsc --noEmit` and `npm run build` on every push and pull request that touches `frontend/`.
+
+To reproduce the whole gate locally:
+
+```bash
+cd backend && ruff check . && pytest && cd ../frontend && npm run lint && npx tsc --noEmit && npm run build
+```
+
+Unhandled backend exceptions are reported to Sentry when `SENTRY_DSN` is set (see
+`app/utils/error_tracking.py`); without it the hook is a no-op.
 
 ---
 
@@ -112,6 +122,8 @@ Settings are loaded by Pydantic from `.env` (or process environment).
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | LinkedIn OAuth login (optional) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_CLAIM_EMAIL` | Web push keys (optional) |
 | `SENDHIIV_API_KEY` / `SENDHIIV_FROM_ADDRESS` / `SENDHIIV_FROM_NAME` | Admin email sending (optional) |
+| `SENTRY_DSN` | Error tracking endpoint (optional). Unset disables it; when set, unhandled backend exceptions are reported with the request path and method only |
+| `SENTRY_RELEASE` / `SENTRY_TRACES_SAMPLE_RATE` | Optional release tag and performance-sampling rate (default `0`, errors only) |
 | `VITE_API_URL` | Frontend build/runtime API origin |
 | `VITE_FORMSPREE_ENDPOINT` | Landing-page contact form endpoint (optional) |
 | `VITE_VAPID_PUBLIC_KEY` | Public VAPID key exposed to the browser |

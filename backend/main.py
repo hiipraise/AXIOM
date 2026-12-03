@@ -42,6 +42,7 @@ from app.routers import (
     search,
 )
 from app.services.html_pdf import _close_browser as _close_playwright
+from app.utils.error_tracking import capture_exception, init_error_tracking
 from app.utils.errors import service_unavailable
 
 
@@ -125,6 +126,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# ── Error tracking (Sentry, opt-in via SENTRY_DSN) ─────────────────────────────
+init_error_tracking(
+    dsn=settings.sentry_dsn,
+    environment=settings.env,
+    release=settings.sentry_release,
+    traces_sample_rate=settings.sentry_traces_sample_rate,
+)
+
 if settings.is_production:
     app.add_middleware(HTTPSRedirectMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
@@ -181,6 +190,7 @@ async def global_exception_handler(request: Request, exc: Exception):
         },
         exc_info=True,
     )
+    capture_exception(exc, path=request.url.path, method=request.method)
     return JSONResponse(
         status_code=500,
         content={"detail": "An internal error occurred. Please try again later."},

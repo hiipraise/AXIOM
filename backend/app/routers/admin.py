@@ -508,10 +508,10 @@ async def generate_vapid_keys(admin=Depends(require_admin)):
             "private_key": keys.get("private_key") or keys.vapid_private_key,
             "note": "Add these to your .env file as VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY. Keys are ephemeral until saved.",
         }
-    except ImportError:
-        raise HTTPException(status_code=400, detail="pywebpush is not installed — run 'pip install pywebpush'")
+    except ImportError as err:
+        raise HTTPException(status_code=400, detail="pywebpush is not installed — run 'pip install pywebpush'") from err
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate VAPID keys: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate VAPID keys: {e}") from e
 
 
 # ── Audit log viewer ───────────────────────────────────────────────────────────

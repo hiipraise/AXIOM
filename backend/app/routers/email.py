@@ -34,7 +34,7 @@ async def send_email(
         )
         return EmailSendResponse(success=True, message="Email sent")
     except EmailServiceError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/batch", response_model=EmailSendResponse)
@@ -57,4 +57,4 @@ async def send_batch_email(
         )
         return EmailSendResponse(success=True, message=f"Batch started for {len(req.to)} recipients")
     except EmailServiceError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

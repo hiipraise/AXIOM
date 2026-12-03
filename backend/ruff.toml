@@ -21,8 +21,19 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"__init__.py" = ["F401"]
+# Re-export modules: importing a name to expose it is the point.
+# F811 in app/prompts/__init__.py is the duplicate MODEL_NAME / TEMPERATURE /
+# MAX_TOKENS aliases; untangling them changes which module wins, so it needs a
+# deliberate decision — tracked in RUFF_CLEANUP.md.
+"__init__.py" = ["F401", "F811"]
 "tests/*" = ["E501"]
+# main.py installs the Windows ProactorEventLoop policy before any app import,
+# so everything below that block is deliberately not at the top of the file.
+"main.py" = ["E402"]
+# Legacy ReportLab layout module: dense one-line canvas drawing calls and `l`
+# loop variables predate the linter. Fixing them is a mechanical rewrite of the
+# PDF renderer; tracked in RUFF_CLEANUP.md. Do not add new findings here.
+"app/services/pdf_service.py" = ["E701", "E702", "E741"]
 
 [format]
 quote-style = "double"

@@ -84,12 +84,12 @@ async def _create_completion_with_retry(
             )
             return (response.choices[0].message.content or "").strip()
 
-        except AuthenticationError:
+        except AuthenticationError as err:
             # Key is missing or revoked — never surface the key value itself
             _log_failure("AuthenticationError", prompt_len, attempt)
-            raise service_unavailable("AI service configuration error. Contact support.")
+            raise service_unavailable("AI service configuration error. Contact support.") from err
 
-        except RateLimitError:
+        except RateLimitError as err:
             # 429 — might succeed after backoff
             _log_failure("RateLimitError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -103,9 +103,9 @@ async def _create_completion_with_retry(
             raise HTTPException(
                 status_code=429,
                 detail="AI service rate limit reached. Please try again shortly.",
-            )
+            ) from err
 
-        except APIConnectionError:
+        except APIConnectionError as err:
             # Network/transient errors — retry with backoff
             _log_failure("APIConnectionError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -116,9 +116,9 @@ async def _create_completion_with_retry(
                 )
                 await asyncio.sleep(delay)
                 continue
-            raise service_unavailable("AI service temporarily unavailable. Please try again later.")
+            raise service_unavailable("AI service temporarily unavailable. Please try again later.") from err
 
-        except APIError:
+        except APIError as err:
             # Catch-all for remaining Groq API errors (5xx, malformed responses, etc.)
             _log_failure("APIError", prompt_len, attempt)
             if attempt < MAX_RETRIES - 1:
@@ -129,7 +129,7 @@ async def _create_completion_with_retry(
                 )
                 await asyncio.sleep(delay)
                 continue
-            raise service_unavailable("AI service temporarily unavailable. Please try again later.")
+            raise service_unavailable("AI service temporarily unavailable. Please try again later.") from err
 
     # Exhausted retries — should not reach here but handle gracefully
     _log_failure("ExhaustedRetries", prompt_len)

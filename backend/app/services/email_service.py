@@ -32,8 +32,8 @@ def _make_request(payload: dict) -> dict:
         )
     try:
         result = response.json()
-    except ValueError:
-        raise EmailServiceError(f"Invalid JSON response: {response.text[:200]}")
+    except ValueError as err:
+        raise EmailServiceError(f"Invalid JSON response: {response.text[:200]}") from err
 
     if response.status_code >= 400:
         raise EmailServiceError(result.get("error", f"HTTP {response.status_code}"))
