@@ -544,6 +544,8 @@ export interface InterviewSessionListItem {
   answered_count: number;
   overall_score?: number | null;
   share_token?: string | null;
+  /** When the share link stops working, if one has been created. */
+  share_expires_at?: string | null;
   /** Whether the session was started with STAR coaching enabled */
   use_star?: boolean;
 }

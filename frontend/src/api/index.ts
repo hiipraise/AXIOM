@@ -535,7 +535,7 @@ export const interviewApi = {
 
   // ── Share results ──
   createShareToken: (sessionId: string) =>
-    api.post(`/interview/sessions/${sessionId}/share`).then(r => r.data as { share_token: string; share_url: string }),
+    api.post(`/interview/sessions/${sessionId}/share`).then(r => r.data as { share_token: string; share_url: string; expires_at: string }),
 
   getSharedSession: (shareToken: string) =>
     axios.get(`${BASE}/api/v1/interview/shared/${shareToken}`).then(r => r.data as {

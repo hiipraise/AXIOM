@@ -89,6 +89,7 @@ def _session_item(doc: dict) -> InterviewSessionListItem:
         answered_count=int(doc.get("answered_count", 0) or 0),
         overall_score=(doc.get("summary") or {}).get("overall_score"),
         share_token=doc.get("share_token"),
+        share_expires_at=_as_utc(doc.get("share_expires_at")),
     )
 
 

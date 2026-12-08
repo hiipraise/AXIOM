@@ -14,6 +14,8 @@ import {
   Trophy,
   Brain,
   Loader2,
+  CalendarClock,
+  AlertTriangle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -22,14 +24,24 @@ interface ShareResultsModalProps {
   onClose: () => void;
 }
 
+const formatExpiry = (date: Date) =>
+  date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
 export default function ShareResultsModal({ session, onClose }: ShareResultsModalProps) {
   const [shareUrl, setShareUrl] = useState<string | null>(session.share_token ? `${window.location.origin}/interview/shared/${session.share_token}` : null);
+  const [shareExpiresAt, setShareExpiresAt] = useState<string | null>(session.share_expires_at ?? null);
   const [copied, setCopied] = useState(false);
+
+  const expiresAt = shareExpiresAt ? new Date(shareExpiresAt) : null;
+  // A token with no recorded deadline predates expiring links, and the API
+  // treats it as expired, so the modal must not offer it as a live link.
+  const linkExpired = !!shareUrl && (!expiresAt || expiresAt.getTime() <= Date.now());
 
   const createShare = useMutation({
     mutationFn: () => interviewApi.createShareToken(session.id),
     onSuccess: (data) => {
       setShareUrl(data.share_url);
+      setShareExpiresAt(data.expires_at ?? null);
       toast.success("Share link created!");
     },
     onError: () => toast.error("Failed to create share link"),
@@ -39,6 +51,7 @@ export default function ShareResultsModal({ session, onClose }: ShareResultsModa
     mutationFn: () => interviewApi.revokeShareToken(shareUrl!.split("/").pop()!),
     onSuccess: () => {
       setShareUrl(null);
+      setShareExpiresAt(null);
       toast.success("Share link revoked");
     },
     onError: () => toast.error("Failed to revoke share link"),
@@ -100,48 +113,86 @@ export default function ShareResultsModal({ session, onClose }: ShareResultsModa
 
         {/* Share link section */}
         {shareUrl ? (
-          <div className="space-y-3">
-            <label className="text-xs font-medium text-ink" htmlFor="share-url-input">Share link</label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Link2 size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-                <input
-                  id="share-url-input"
-                  type="text"
-                  readOnly
-                  value={shareUrl}
-                  onClick={(e) => e.currentTarget.select()}
-                  className="input w-full pl-9 pr-3 text-xs text-ink-muted bg-ash"
-                  aria-label="Share URL"
-                />
+          linkExpired ? (
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500" />
+                  <div>
+                    <p className="text-sm font-medium text-red-600">This share link has expired</p>
+                    <p className="mt-1 text-xs text-red-500">
+                      {expiresAt
+                        ? `It stopped working on ${formatExpiry(expiresAt)}. Anyone opening it now sees a "link expired" page.`
+                        : "It was created before links expired, so it is no longer public. Create a new link to share again."}
+                    </p>
+                  </div>
+                </div>
               </div>
               <button
-                onClick={handleCopy}
-                className="shrink-0 rounded-lg border border-ash-border p-2 hover:bg-ash transition-colors"
-                title="Copy link"
-                aria-label="Copy share link to clipboard"
+                onClick={() => createShare.mutate()}
+                disabled={createShare.isPending}
+                className="btn-primary w-full justify-center"
               >
-                {copied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} className="text-ink-muted" />}
+                {createShare.isPending ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" /> Creating link...
+                  </>
+                ) : (
+                  <>
+                    <Share2 size={15} /> Create a new link
+                  </>
+                )}
               </button>
             </div>
-            <div className="flex items-center justify-between">
-              <a
-                href={shareUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink transition-colors"
-              >
-                <ExternalLink size={12} /> Open shared page
-              </a>
-              <button
-                onClick={() => revokeShare.mutate()}
-                disabled={revokeShare.isPending}
-                className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
-              >
-                <Trash2 size={12} /> Revoke
-              </button>
+          ) : (
+            <div className="space-y-3">
+              <label className="text-xs font-medium text-ink" htmlFor="share-url-input">Share link</label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Link2 size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                  <input
+                    id="share-url-input"
+                    type="text"
+                    readOnly
+                    value={shareUrl}
+                    onClick={(e) => e.currentTarget.select()}
+                    className="input w-full pl-9 pr-3 text-xs text-ink-muted bg-ash"
+                    aria-label="Share URL"
+                  />
+                </div>
+                <button
+                  onClick={handleCopy}
+                  className="shrink-0 rounded-lg border border-ash-border p-2 hover:bg-ash transition-colors"
+                  title="Copy link"
+                  aria-label="Copy share link to clipboard"
+                >
+                  {copied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} className="text-ink-muted" />}
+                </button>
+              </div>
+              {expiresAt && (
+                <p className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                  <CalendarClock size={12} /> Expires {formatExpiry(expiresAt)} — the link stops working after that.
+                </p>
+              )}
+              <div className="flex items-center justify-between">
+                <a
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink transition-colors"
+                >
+                  <ExternalLink size={12} /> Open shared page
+                </a>
+                <button
+                  onClick={() => revokeShare.mutate()}
+                  disabled={revokeShare.isPending}
+                  className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
+                >
+                  <Trash2 size={12} /> Revoke
+                </button>
+              </div>
             </div>
-          </div>
+          )
         ) : (
           <div className="space-y-4">
             <div className="rounded-2xl bg-ash p-4 text-center">

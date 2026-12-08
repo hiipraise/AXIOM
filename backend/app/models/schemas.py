@@ -597,6 +597,7 @@ class InterviewSessionListItem(BaseModel):
     answered_count: int = 0
     overall_score: int | None = None
     share_token: str | None = None
+    share_expires_at: datetime | None = None
 
 
 class InterviewMessageOut(BaseModel):

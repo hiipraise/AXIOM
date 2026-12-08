@@ -236,8 +236,9 @@ expired. Re-sharing a live link reuses it and keeps its original deadline;
 re-sharing an expired one mints a new token and drops the stale snapshot.
 **Why it mattered:** the payload contains the owner's username, their answers
 and the AI scoring. A link pasted into a group chat outlived the job hunt.
-**Still open:** the UI shows the URL but not the deadline — the field is in the
-API response, not on the share modal.
+The share modal now shows the deadline next to the link (`share_expires_at` on
+the session payload) and, once it passes, replaces the dead link with a warning
+and a "Create a new link" button.
 
 ## Deliberately not now
 
