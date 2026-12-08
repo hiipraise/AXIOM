@@ -147,6 +147,80 @@ async def test_revoking_a_share_token_removes_public_access(client, db):
     assert revoked.status_code == 200
 
     assert (await client.get(f"{API}/interview/shared/{token}")).status_code == 404
+    stored = await db.interview_sessions.find_one({"_id": session["_id"]})
+    assert stored.get("share_expires_at") is None
+
+
+async def test_share_response_reports_the_expiry(client, db):
+    user = await _user(client, "jane_doe")
+    session = await _seed(db, user)
+
+    first = (await client.post(_share_url(session), headers=bearer(user["token"]))).json()
+    expires_at = datetime.fromisoformat(first["expires_at"])
+    remaining = expires_at - datetime.now(UTC)
+    assert timedelta(days=29) < remaining <= timedelta(days=30)
+
+    stored = await db.interview_sessions.find_one({"_id": session["_id"]})
+    assert stored.get("share_expires_at") is not None
+    cached = await db.interview_share_cache.find_one({"share_token": first["share_token"]})
+    assert cached.get("share_expires_at") is not None
+
+    # Reusing a live link keeps the original deadline instead of extending it.
+    second = (await client.post(_share_url(session), headers=bearer(user["token"]))).json()
+    assert second["share_token"] == first["share_token"]
+    # Mongo stores milliseconds, so compare to the stored value with tolerance.
+    reused = datetime.fromisoformat(second["expires_at"])
+    assert abs(reused - expires_at) < timedelta(seconds=1)
+
+
+async def test_an_expired_share_link_is_gone(client, db):
+    user = await _user(client, "jane_doe")
+    session = await _seed(db, user)
+    token = (
+        await client.post(_share_url(session), headers=bearer(user["token"]))
+    ).json()["share_token"]
+
+    past = datetime.now(UTC) - timedelta(minutes=1)
+    await db.interview_share_cache.update_one(
+        {"share_token": token}, {"$set": {"share_expires_at": past}}
+    )
+    assert (await client.get(f"{API}/interview/shared/{token}")).status_code == 410
+
+    # The session record is the backstop when the cache is gone.
+    await db.interview_share_cache.delete_many({"share_token": token})
+    await db.interview_sessions.update_one(
+        {"_id": session["_id"]}, {"$set": {"share_expires_at": past}}
+    )
+    assert (await client.get(f"{API}/interview/shared/{token}")).status_code == 410
+
+
+async def test_resharing_after_expiry_mints_a_new_link(client, db):
+    user = await _user(client, "jane_doe")
+    session = await _seed(db, user)
+    stale = (
+        await client.post(_share_url(session), headers=bearer(user["token"]))
+    ).json()["share_token"]
+
+    past = datetime.now(UTC) - timedelta(minutes=1)
+    await db.interview_sessions.update_one(
+        {"_id": session["_id"]}, {"$set": {"share_expires_at": past}}
+    )
+    await db.interview_share_cache.update_one(
+        {"share_token": stale}, {"$set": {"share_expires_at": past}}
+    )
+
+    fresh = (await client.post(_share_url(session), headers=bearer(user["token"]))).json()
+    assert fresh["share_token"] != stale
+    assert (await client.get(f"{API}/interview/shared/{stale}")).status_code == 404
+    assert (await client.get(f"{API}/interview/shared/{fresh['share_token']}")).status_code == 200
+
+
+async def test_a_token_without_a_deadline_is_treated_as_expired(client, db):
+    """Tokens minted before expiry existed must not stay public forever."""
+    user = await _user(client, "jane_doe")
+    await _seed(db, user, share_token="legacy-token")
+
+    assert (await client.get(f"{API}/interview/shared/legacy-token")).status_code == 410
 
 
 async def test_only_the_owner_can_revoke_a_share_token(client, db):

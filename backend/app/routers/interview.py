@@ -38,6 +38,10 @@ QUESTION_TARGETS = {
 # Session expires after 24 hours of inactivity
 SESSION_TTL_HOURS = 24
 
+# Public share links are time-boxed: a transcript may contain answers the owner
+# would not want public months later, so the link stops working unless re-shared.
+SHARE_TTL_DAYS = 30
+
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
@@ -56,6 +60,12 @@ def _as_utc(value: datetime | None) -> datetime | None:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value
+
+
+def _share_expired(expires_at: datetime | None) -> bool:
+    """True when a share deadline is in the past (or was never recorded)."""
+    value = _as_utc(expires_at)
+    return value is None or value < _utcnow()
 
 
 def _oid(id_value: str) -> ObjectId:
@@ -696,15 +706,26 @@ async def create_share_token(
     if session.get("status") != "completed":
         raise HTTPException(status_code=400, detail="Only completed sessions can be shared")
 
-    # Reuse existing share token if one exists
+    now = _utcnow()
+    share_expires_at = now + timedelta(days=SHARE_TTL_DAYS)
+
+    # Reuse the existing link only while it is still valid, so re-sharing never
+    # silently extends a deadline the owner already agreed to.
     existing_token = session.get("share_token")
+    if existing_token and not _share_expired(session.get("share_expires_at")):
+        return {
+            "share_token": existing_token,
+            "share_url": f"{settings.frontend_url}/interview/shared/{existing_token}",
+            "expires_at": _as_utc(session.get("share_expires_at")),
+        }
     if existing_token:
-        return {"share_token": existing_token, "share_url": f"{settings.frontend_url}/interview/shared/{existing_token}"}
+        # Dead link: drop its snapshot so the old token cannot be served.
+        await db.interview_share_cache.delete_many({"share_token": existing_token})
 
     share_token = secrets.token_urlsafe(16)
     await db.interview_sessions.update_one(
         {"_id": session["_id"]},
-        {"$set": {"share_token": share_token, "updated_at": _utcnow()}},
+        {"$set": {"share_token": share_token, "share_expires_at": share_expires_at, "updated_at": now}},
     )
 
     # Load messages for the share payload
@@ -727,7 +748,8 @@ async def create_share_token(
             "question_count": int(session.get("question_count", 0)),
             "answered_count": int(session.get("answered_count", 0)),
             "messages": [m.model_dump() for m in messages],
-            "created_at": _utcnow(),
+            "share_expires_at": share_expires_at,
+            "created_at": now,
         }},
         upsert=True,
     )
@@ -735,6 +757,7 @@ async def create_share_token(
     return {
         "share_token": share_token,
         "share_url": f"{settings.frontend_url}/interview/shared/{share_token}",
+        "expires_at": share_expires_at,
     }
 
 
@@ -747,6 +770,8 @@ async def get_shared_session(share_token: str, db=Depends(get_db)):
         session = await db.interview_sessions.find_one({"share_token": share_token})
         if not session:
             raise HTTPException(status_code=404, detail="Shared interview not found")
+        if _share_expired(session.get("share_expires_at")):
+            raise HTTPException(status_code=410, detail="Share link expired")
 
         cursor = db.interview_messages.find({"session_id": str(session["_id"])}).sort("created_at", 1)
         messages = [_message_out(msg) for msg in await cursor.to_list(100)]
@@ -761,6 +786,9 @@ async def get_shared_session(share_token: str, db=Depends(get_db)):
             "answered_count": int(session.get("answered_count", 0)),
             "messages": [m.model_dump() for m in messages],
         }
+
+    if _share_expired(cached.get("share_expires_at")):
+        raise HTTPException(status_code=410, detail="Share link expired")
 
     return {
         "username": cached.get("username", ""),
@@ -789,7 +817,7 @@ async def revoke_share_token(
 
     await db.interview_sessions.update_one(
         {"_id": session["_id"]},
-        {"$unset": {"share_token": ""}, "$set": {"updated_at": _utcnow()}},
+        {"$unset": {"share_token": "", "share_expires_at": ""}, "$set": {"updated_at": _utcnow()}},
     )
     await db.interview_share_cache.delete_many({"share_token": share_token})
     return {"message": "Share link revoked"}

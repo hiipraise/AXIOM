@@ -27,11 +27,11 @@ in progress unless it says so.
   GitHub Actions pinned to commit SHAs; and `scripts/uptime-check.sh` for
   `/health` plus the public site. What remains is operational: run one restore
   rehearsal, set `SENTRY_DSN`, and point a probe at `/health`.
-- **#20 is covered where it is security-relevant.** The suite grew from 45 to 73
+- **#20 is covered where it is security-relevant.** The suite grew from 45 to 77
   tests: public-CV redaction and browse cards, profile contact gating, the
-  sitemap, interview session ownership, share create/reuse/revoke, expired
-  sessions, job-cache isolation per `nigeria_state`, saved-job ownership and
-  admin role gating with the audit record.
+  sitemap, interview session ownership, share create/reuse/revoke, share-link
+  expiry, expired sessions, job-cache isolation per `nigeria_state`, saved-job
+  ownership and admin role gating with the audit record.
 - **The new tests found a live bug.** Interview expiry compared a naive MongoDB
   datetime with an aware `now()`, so reading a session after `expires_at` would
   have raised a 500 instead of returning 410. Fixed with a single normalisation
@@ -197,7 +197,7 @@ contact, sitemap, redaction does not mutate the stored CV),
 `tests/test_interview_share.py` (ownership, share create/reuse/revoke, expired
 sessions), `tests/test_jobs.py` (cache hits, per-`nigeria_state` isolation,
 saved-job ownership, job detail) and `tests/test_admin_auth.py` (401/403 role
-gating and the audited role change). 73 tests total.
+gating and the audited role change). 77 tests total.
 **Still untested:** the provider-level state→city mapping inside
 `_search_adzuna_nigeria`; it needs a recorded response fixture to run offline.
 **Why it mattered:** redaction and share-token ownership are security-relevant.
@@ -226,16 +226,18 @@ group beats a month of organic posts, and it costs coordination rather than
 engineering.
 **Cost:** ongoing content operations, a day of linking work.
 
-### 24. Expire interview share links
-**What:** share tokens from `POST /interview/sessions/{id}/share` never expire;
-`GET /interview/shared/{token}` serves the transcript to anyone holding the link
-until the owner explicitly revokes it.
-**Why:** the payload contains the owner's username, their answers and the AI
-scoring. A link pasted into a group chat outlives the job hunt, and nothing in
-the UI reminds the owner it is still public.
-**Cost:** hours — add `share_expires_at`, check it on read after the existing
-naive/aware normalisation, and surface the expiry in the share response.
-**Status:** open. Found while writing the #20 tests.
+### 24. ~~Expire interview share links~~ — done
+Share tokens from `POST /interview/sessions/{id}/share` now carry a
+`share_expires_at` 30 days out (`SHARE_TTL_DAYS` in
+`app/routers/interview.py`), returned as `expires_at` alongside `share_url`.
+`GET /interview/shared/{token}` answers **410 Gone** after that deadline, and
+tokens with no recorded deadline (minted before this change) are treated as
+expired. Re-sharing a live link reuses it and keeps its original deadline;
+re-sharing an expired one mints a new token and drops the stale snapshot.
+**Why it mattered:** the payload contains the owner's username, their answers
+and the AI scoring. A link pasted into a group chat outlived the job hunt.
+**Still open:** the UI shows the URL but not the deadline — the field is in the
+API response, not on the share modal.
 
 ## Deliberately not now
 
@@ -249,8 +251,8 @@ without moving activation or supply.
 2. **Nigerian job supply (#3)** — the thing users actually come for.
 3. **Backups (#15) and the untested surface (#20)** — tooling and tests now
    ship; the restore rehearsal is the one step left.
-4. **Expiring share links (#24)** — the only known way a private transcript can
-   stay public without the owner noticing.
+4. **Expiring share links (#24)** — shipped; a transcript can no longer stay
+   public indefinitely without the owner noticing.
 
 ## Open decisions only you can make
 
