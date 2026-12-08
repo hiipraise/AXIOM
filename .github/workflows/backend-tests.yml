@@ -18,9 +18,11 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to commit SHAs so a moved tag cannot change what runs
+      # with this repository's token. Bump them through Dependabot.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -30,6 +32,14 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
+
+      # Advisory only: a fresh CVE in a transitive dependency must not block a
+      # release, but it should be visible on every run.
+      - name: Audit dependencies (non-blocking)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
 
       - name: Lint (ruff)
         run: ruff check .

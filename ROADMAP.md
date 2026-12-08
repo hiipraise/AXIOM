@@ -1,6 +1,6 @@
 # Proofwright — build order
 
-_Last updated 2026-12-03 · HEAD `01538b0`_
+_Last updated 2026-12-08_
 
 Ranked by **risk removed or growth unlocked ÷ effort**, under two fixed
 constraints: **the jobseeker never pays**, and **Nigeria first**. Nothing here is
@@ -13,11 +13,29 @@ in progress unless it says so.
   in CI and pass on the hosted runner: backend run `47035822131`, frontend run
   `47035822114`. Sentry error tracking is wired but **inert until `SENTRY_DSN`
   is set** in the deployment.
-- **#14 (hygiene) is mostly closed.** The 187 ruff findings are gone. Three
-  genuine exceptions are per-file ignores with reasons in `backend/ruff.toml`
-  and documented in `backend/RUFF_CLEANUP.md`: `pdf_service.py` E701/E702/E741,
-  `main.py` E402, and `app/prompts/__init__.py` F811 — the last is the real
-  `MODEL_NAME` collision and is deliberately still open.
+- **#14 (hygiene) is closed.** The 187 ruff findings are gone, and so is the
+  last real bug: `app/prompts/__init__.py` no longer re-exports the four
+  identically named `MODEL_NAME` / `TEMPERATURE` / `MAX_TOKENS` constants, so
+  `app.prompts.MODEL_NAME` cannot silently resolve to the review prompt's value.
+  `PRODUCT_NAME` no longer appends " CV" on the backend only. Two deliberate
+  per-file carve-outs remain in `backend/ruff.toml`, documented in
+  `backend/RUFF_CLEANUP.md`: `pdf_service.py` E701/E702/E741 and `main.py` E402.
+- **#15, #17 and #18 shipped as tooling, not as running infrastructure.**
+  `scripts/backup.sh` (archive, media sync, checksums, retention) plus the
+  restore procedure and rehearsal table in `docs/OPERATIONS.md`; a weekly
+  `.github/dependabot.yml`, non-blocking `pip-audit` / `npm audit` CI steps, and
+  GitHub Actions pinned to commit SHAs; and `scripts/uptime-check.sh` for
+  `/health` plus the public site. What remains is operational: run one restore
+  rehearsal, set `SENTRY_DSN`, and point a probe at `/health`.
+- **#20 is covered where it is security-relevant.** The suite grew from 45 to 73
+  tests: public-CV redaction and browse cards, profile contact gating, the
+  sitemap, interview session ownership, share create/reuse/revoke, expired
+  sessions, job-cache isolation per `nigeria_state`, saved-job ownership and
+  admin role gating with the audit record.
+- **The new tests found a live bug.** Interview expiry compared a naive MongoDB
+  datetime with an aware `now()`, so reading a session after `expires_at` would
+  have raised a 500 instead of returning 410. Fixed with a single normalisation
+  helper in `app/routers/interview.py`.
 - **Identity is now the blocking decision.** `frontend/src/lib/brand.ts` still
   defaults `SITE_URL` to `https://axiomcv.site`, the logo to
   `public/axiom(dark).png`, and the support address to `hello@axiomcv.site`.
@@ -80,8 +98,8 @@ and a visible "delete my recordings" control.
 **What shipped:** ruff + pytest in `.github/workflows/backend-tests.yml`;
 lint/typecheck/build in `.github/workflows/frontend-ci.yml`; Sentry hook in
 `backend/app/utils/error_tracking.py`, enabled by `SENTRY_DSN`.
-**Still open:** set `SENTRY_DSN` in production (otherwise the hook is a no-op),
-and cover the untested surface — see #20.
+**Still open:** set `SENTRY_DSN` in production (otherwise the hook is a no-op).
+The untested surface (#20) is covered.
 **Why it mattered:** every UI change in recent sessions shipped with no automated
 check that could catch a regression.
 
@@ -127,21 +145,21 @@ A shortlist view over verified CVs, paid through recruiter seats or sponsored
 listings. Depends on #3 and #4; design now, build after them. This is the only
 monetisation compatible with the never-pays rule.
 
-### 14. Hygiene — one real bug left
-`app/prompts/__init__.py` re-exports `MODEL_NAME` from four modules, so the last
-import wins: `app.prompts.MODEL_NAME` silently resolves to the review prompt's
-value while `__all__` advertises it as generic. `PRODUCT_NAME` still appends
-" CV" on the backend only. The rest of the ruff debt is a documented carve-out in
-`pdf_service.py` (100 findings, no PDF tests) and is deferred on purpose.
+### 14. ~~Hygiene — one real bug left~~ — done
+`app/prompts/__init__.py` now exports only the four `build_prompt` aliases, so
+callers must import `MODEL_NAME` from the module they actually mean. The `F811`
+carve-out is gone from `backend/ruff.toml` and `PRODUCT_NAME` no longer appends
+" CV". The remaining carve-outs (`pdf_service.py`, `main.py`) are deliberate.
 
 ## Added since this list was written
 
-### 15. Backups and a rehearsed restore
-**What:** scheduled `mongodump` plus `MEDIA_DIR` sync, retention policy, and one
-documented restore rehearsal.
-**Why:** there is no backup story in the repo, and the data at risk is users' CVs
-and recordings. A backup nobody has restored is a belief, not a backup.
-**Cost:** half a day plus storage, no product change.
+### 15. Backups and a rehearsed restore — tooling done, rehearsal pending
+**What shipped:** `scripts/backup.sh` (gzipped `mongodump` archive, `MEDIA_DIR`
+sync, `SHA256SUMS`, a manifest and a retention window) and `docs/OPERATIONS.md`
+with the step-by-step restore, verification queries and a rehearsal record.
+**Still open:** run the rehearsal once against a real backup and fill in the
+table. Until then the backup is a belief, not a backup.
+**Why it mattered:** the data at risk is users' CVs and interview recordings.
 
 ### 16. AI spend ceiling and abuse control
 **What:** a Groq spend cap, per-user daily generation quota, and an alert when
@@ -151,20 +169,19 @@ daily spend crosses a threshold.
 month of budget in an afternoon.
 **Cost:** a day.
 
-### 17. Dependency and supply-chain scanning
-**What:** Dependabot for `pip` and `npm`, `pip-audit` and `npm audit` as
-non-blocking CI steps, and pinning GitHub Actions to commit SHAs.
-**Why:** two workflows now hold repo-write tokens, and there is no vulnerability
-feed at all today. Cheap risk removal.
-**Cost:** half a day.
+### 17. ~~Dependency and supply-chain scanning~~ — done
+Weekly Dependabot updates for `pip`, `npm` and `github-actions`
+(`.github/dependabot.yml`); `pip-audit` and `npm audit --audit-level=high` run as
+`continue-on-error` CI steps; and every `uses:` is pinned to a commit SHA so a
+moved tag cannot change what runs with the repository token.
 
-### 18. Uptime monitoring that is not error tracking
-**What:** an external monitor on `/health` (it already reports Mongo and
-Playwright), a second probe on a real page, and an alert channel.
-**Why:** Sentry tells you a request failed, not that the process is down, the
-browser pool is wedged, or Mongo is unreachable. Those are the failures users
-report as "the site is not working".
-**Cost:** an hour.
+### 18. Uptime monitoring that is not error tracking — probe done, deployment pending
+**What shipped:** `scripts/uptime-check.sh` probes `/health` (200, `status: ok`,
+no `playwright: false`) and the public site, exits non-zero on failure, and can
+post to a webhook; `docs/OPERATIONS.md` gives the cron line and the alert story.
+**Still open:** schedule it on a host that is not the one being monitored.
+**Why it mattered:** Sentry reports a failed request, not a dead process, a
+wedged browser pool or an unreachable Mongo.
 
 ### 19. Offline-tolerant drafting
 **What:** autosave the CV draft locally (IndexedDB) and recover it after a
@@ -174,14 +191,16 @@ half-written CV at the export step is the most expensive failure the product can
 inflict.
 **Cost:** 2–3 days.
 
-### 20. Cover the untested surface
-**What:** tests for interview sessions and share tokens, jobs (including
-`nigeria_state` filtering), public CV redaction, and admin authorisation.
-Redaction and share-token expiry are security-relevant, not just regression
-insurance.
-**Why:** 45 tests cover auth, CV CRUD, export, upload and health only; every
-other router can regress silently.
-**Cost:** 2–3 days.
+### 20. ~~Cover the untested surface~~ — done, one gap left
+**What shipped:** `tests/test_public_cv.py` (redaction, browse cards, profile
+contact, sitemap, redaction does not mutate the stored CV),
+`tests/test_interview_share.py` (ownership, share create/reuse/revoke, expired
+sessions), `tests/test_jobs.py` (cache hits, per-`nigeria_state` isolation,
+saved-job ownership, job detail) and `tests/test_admin_auth.py` (401/403 role
+gating and the audited role change). 73 tests total.
+**Still untested:** the provider-level state→city mapping inside
+`_search_adzuna_nigeria`; it needs a recorded response fixture to run offline.
+**Why it mattered:** redaction and share-token ownership are security-relevant.
 
 ### 21. Public-profile identity hygiene
 **What:** username impersonation and squatting checks, a report link on public
@@ -207,18 +226,31 @@ group beats a month of organic posts, and it costs coordination rather than
 engineering.
 **Cost:** ongoing content operations, a day of linking work.
 
+### 24. Expire interview share links
+**What:** share tokens from `POST /interview/sessions/{id}/share` never expire;
+`GET /interview/shared/{token}` serves the transcript to anyone holding the link
+until the owner explicitly revokes it.
+**Why:** the payload contains the owner's username, their answers and the AI
+scoring. A link pasted into a group chat outlives the job hunt, and nothing in
+the UI reminds the owner it is still public.
+**Cost:** hours — add `share_expires_at`, check it on read after the existing
+naive/aware normalisation, and surface the expiry in the share response.
+**Status:** open. Found while writing the #20 tests.
+
 ## Deliberately not now
 
 Payments from jobseekers (violates the core principle), native apps, multilingual
 UI, more CV themes, and additional AI chat surfaces. Each adds surface area
 without moving activation or supply.
 
-## If only three things happen
+## If only a few things happen
 
 1. **The name decision (#1–2)** — protects everything built after it.
 2. **Nigerian job supply (#3)** — the thing users actually come for.
-3. **Backups (#15) and the untested surface (#20)** — cheap insurance on the two
-   things that turn a bad day into a lost product.
+3. **Backups (#15) and the untested surface (#20)** — tooling and tests now
+   ship; the restore rehearsal is the one step left.
+4. **Expiring share links (#24)** — the only known way a private transcript can
+   stay public without the owner noticing.
 
 ## Open decisions only you can make
 

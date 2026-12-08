@@ -87,6 +87,9 @@ The suite runs the real FastAPI app against an in-memory MongoDB (`mongomock-mot
 no MongoDB, Groq key or Chromium. The same CI job runs `ruff check .` before the tests
 (`.github/workflows/backend-tests.yml`), and `.github/workflows/frontend-ci.yml` runs `npm run lint`,
 `tsc --noEmit` and `npm run build` on every push and pull request that touches `frontend/`.
+Both workflows also run a non-blocking dependency audit, Dependabot opens weekly bumps, and every
+`uses:` is pinned to a commit SHA. Backup, restore and uptime procedures live in
+[docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 To reproduce the whole gate locally:
 
@@ -216,6 +219,8 @@ proofwright/
 │   ├── package.json
 │   └── Dockerfile
 ├── docker-compose.yml
+├── scripts/                    # backup.sh, uptime-check.sh
+├── docs/OPERATIONS.md          # backups, restore rehearsal, uptime, alerting
 ├── .env.example
 ├── INTEGRATION.md              # how to embed/consume Proofwright from another app
 └── README.md

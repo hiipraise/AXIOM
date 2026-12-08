@@ -21,11 +21,10 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-# Re-export modules: importing a name to expose it is the point.
-# F811 in app/prompts/__init__.py is the duplicate MODEL_NAME / TEMPERATURE /
-# MAX_TOKENS aliases; untangling them changes which module wins, so it needs a
-# deliberate decision — tracked in RUFF_CLEANUP.md.
-"__init__.py" = ["F401", "F811"]
+# Package ``__init__`` modules re-export names as their public surface.
+# F811 no longer applies: the duplicate MODEL_NAME / TEMPERATURE / MAX_TOKENS
+# aliases in app/prompts/__init__.py were removed (see RUFF_CLEANUP.md).
+"__init__.py" = ["F401"]
 "tests/*" = ["E501"]
 # main.py installs the Windows ProactorEventLoop policy before any app import,
 # so everything below that block is deliberately not at the top of the file.

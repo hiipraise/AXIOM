@@ -43,6 +43,21 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _as_utc(value: datetime | None) -> datetime | None:
+    """Normalise a stored datetime for comparison.
+
+    MongoDB returns datetimes without a tzinfo even though they were written as
+    UTC, and comparing one to ``datetime.now(UTC)`` raises ``TypeError``. Every
+    expiry check goes through here so a stale session reads as expired instead
+    of failing the request.
+    """
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value
+
+
 def _oid(id_value: str) -> ObjectId:
     if not ObjectId.is_valid(id_value):
         raise HTTPException(status_code=400, detail="Invalid id")
@@ -178,7 +193,8 @@ async def answer_interview(body: InterviewAnswerRequest, current_user=Depends(ge
     if not session:
         raise HTTPException(status_code=404, detail="Interview session not found")
     # Check if session has expired
-    if session.get("expires_at") and session["expires_at"] < _utcnow():
+    expires_at = _as_utc(session.get("expires_at"))
+    if expires_at and expires_at < _utcnow():
         raise HTTPException(status_code=410, detail="Interview session expired")
     if session.get("status") == "completed":
         raise HTTPException(status_code=400, detail="Interview session is already completed")
@@ -292,7 +308,8 @@ async def pause_interview_session(
         raise HTTPException(status_code=404, detail="Interview session not found")
     if session.get("status") == "completed":
         raise HTTPException(status_code=400, detail="Cannot pause a completed session")
-    if session.get("expires_at") and session["expires_at"] < _utcnow():
+    expires_at = _as_utc(session.get("expires_at"))
+    if expires_at and expires_at < _utcnow():
         raise HTTPException(status_code=410, detail="Interview session expired")
 
     await db.interview_sessions.update_one(
@@ -306,9 +323,9 @@ async def pause_interview_session(
 async def get_interview_session(session_id: str, current_user=Depends(get_current_user), db=Depends(get_db)):
     session = await db.interview_sessions.find_one({"_id": _oid(session_id), "user_id": str(current_user["_id"])})
     # Check if session has expired
-    if session and session.get("expires_at"):
-        if session["expires_at"] < _utcnow():
-            raise HTTPException(status_code=410, detail="Interview session expired")
+    expires_at = _as_utc(session.get("expires_at")) if session else None
+    if expires_at and expires_at < _utcnow():
+        raise HTTPException(status_code=410, detail="Interview session expired")
     if not session:
         raise HTTPException(status_code=404, detail="Interview session not found")
     cursor = db.interview_messages.find({"session_id": session_id}).sort("created_at", 1)

@@ -48,7 +48,7 @@ the removals.
 | E402 | 27 | 16 in `ai_prompts.py` fixed by moving the re-export imports to the top; 8 in `main.py` ignored per-file (the Windows event-loop policy must run before imports); `cv.py`, `export.py`, `interview.py` imports moved to the top |
 | F401 | 22 | `ai_prompts.py` re-exports are now declared in an explicit `__all__`, which documents them as the public surface instead of hiding them |
 | B904 | 18 | Every handler now chains (`raise ... from e`). The client-facing `detail` is unchanged, so no internal message reaches a user; the chain is what makes the cause visible in logs and Sentry |
-| F811 | 13 | 9 in `app/prompts/__init__.py` ignored per-file (see below); 4 dead duplicate prompt wrappers in `ai_prompts.py` deleted — the later definitions were the live ones |
+| F811 | 13 | 4 dead duplicate prompt wrappers in `ai_prompts.py` deleted — the later definitions were the live ones; the 9 duplicate re-exports in `app/prompts/__init__.py` were removed on 2026-12-08 (see below) |
 | E741 | 6 | 2 renamed in `ats_service.py`; 4 in `pdf_service.py` covered by the per-file ignore |
 | I001 | 1 | `tests/conftest.py` import block auto-sorted |
 
@@ -70,11 +70,12 @@ the debt is visible rather than silently dropped:
 - **`main.py` — E402.** The Windows `ProactorEventLoop` policy has to be set
   before any `app` import, so the imports that follow are intentionally not at
   the top of the file.
-- **`__init__.py` — F401, F811.** `app/prompts/__init__.py` re-exports
-  `MAX_TOKENS`, `MODEL_NAME` and `TEMPERATURE` from four modules into the same
-  three names, so the last import wins (`app.prompts.MODEL_NAME` is `review`'s
-  value). Removing the collision changes which module a caller gets, so it needs
-  a deliberate decision rather than a lint sweep.
+- **`__init__.py` — F401 only.** Package `__init__` modules re-export names as
+  their public surface, so unused-import warnings stay off there. The former
+  `F811` carve-out is gone: `app/prompts/__init__.py` no longer re-exports the
+  four identically named `MODEL_NAME` / `TEMPERATURE` / `MAX_TOKENS` constants.
+  Callers import them from the module they mean, so `app.prompts.MODEL_NAME` can
+  no longer silently resolve to `review`'s value.
 
 ## Optional follow-ups
 

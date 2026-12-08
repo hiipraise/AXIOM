@@ -12,7 +12,7 @@ renaming them would invalidate existing sessions and rows.
 import os
 
 BRAND_NAME = os.getenv("BRAND_NAME", "Proofwright")
-PRODUCT_NAME = os.getenv("BRAND_PRODUCT_NAME", f"{BRAND_NAME} CV")
+PRODUCT_NAME = os.getenv("BRAND_PRODUCT_NAME", BRAND_NAME)
 API_TITLE = os.getenv("BRAND_API_TITLE", f"{BRAND_NAME} API")
 API_SERVICE_LABEL = f"{BRAND_NAME} CV Generator API"
 TAGLINE = "Evidence over adjectives."
