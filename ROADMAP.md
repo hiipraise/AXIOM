@@ -102,6 +102,9 @@ lint/typecheck/build in `.github/workflows/frontend-ci.yml`; Sentry hook in
 The untested surface (#20) is covered.
 **Why it mattered:** every UI change in recent sessions shipped with no automated
 check that could catch a regression.
+**Known gaps:** `SENTRY_DSN` is unset, so the Sentry path has never reported a
+real production error. The hosted CI runs cited above predate the last four
+commits, and nothing here re-confirms that they passed on GitHub.
 
 ### 7. Mobile and low-bandwidth performance
 **What:** a "lite" landing path with no chart bundle, AVIF/WebP artwork, and a
@@ -160,6 +163,9 @@ with the step-by-step restore, verification queries and a rehearsal record.
 **Still open:** run the rehearsal once against a real backup and fill in the
 table. Until then the backup is a belief, not a backup.
 **Why it mattered:** the data at risk is users' CVs and interview recordings.
+**Known gaps:** the script has only been syntax-checked (`bash -n`), never run
+against a real `mongodump`, MongoDB or `MEDIA_DIR`. No restore has been
+rehearsed, and the rehearsal table in `docs/OPERATIONS.md` is still empty.
 
 ### 16. ~~AI spend ceiling and abuse control~~ — quota and alert shipped
 Every AI-spending route now draws on a per-user daily allowance
@@ -173,12 +179,20 @@ and review-card generation. When fleet-wide generations cross
 `docs/OPERATIONS.md` for the operator view.
 **Still open:** the Groq console spend cap is set in their dashboard, not here.
 The quota bounds one account; the console cap bounds the month.
+**Known gaps:** the counter counts generations, not tokens, so a call that
+reaches Groq and then fails still spends allowance, and spend outside these
+routes is invisible to it. Webhook delivery is stubbed in tests and has never
+posted to a real Slack or Discord URL. No screen tells a user how much of their
+allowance is left; they only meet the limit as a `429`.
 
 ### 17. ~~Dependency and supply-chain scanning~~ — done
 Weekly Dependabot updates for `pip`, `npm` and `github-actions`
 (`.github/dependabot.yml`); `pip-audit` and `npm audit --audit-level=high` run as
 `continue-on-error` CI steps; and every `uses:` is pinned to a commit SHA so a
 moved tag cannot change what runs with the repository token.
+**Known gaps:** the audit steps inform and cannot fail a build. Dependabot has
+not yet opened or merged a pull request on this repository, so the update path is
+configured but unproven.
 
 ### 18. Uptime monitoring that is not error tracking — probe done, deployment pending
 **What shipped:** `scripts/uptime-check.sh` probes `/health` (200, `status: ok`,
@@ -187,6 +201,9 @@ post to a webhook; `docs/OPERATIONS.md` gives the cron line and the alert story.
 **Still open:** schedule it on a host that is not the one being monitored.
 **Why it mattered:** Sentry reports a failed request, not a dead process, a
 wedged browser pool or an unreachable Mongo.
+**Known gaps:** the probe has only been syntax-checked, never pointed at a
+deployed host, and nothing schedules it yet. It also cannot report its own host
+being dead — that is what the external monitor in `docs/OPERATIONS.md` is for.
 
 ### 19. Offline-tolerant drafting
 **What:** autosave the CV draft locally (IndexedDB) and recover it after a
@@ -202,10 +219,14 @@ contact, sitemap, redaction does not mutate the stored CV),
 `tests/test_interview_share.py` (ownership, share create/reuse/revoke, expired
 sessions), `tests/test_jobs.py` (cache hits, per-`nigeria_state` isolation,
 saved-job ownership, job detail) and `tests/test_admin_auth.py` (401/403 role
-gating and the audited role change). 77 tests total.
+gating and the audited role change). 82 tests total.
 **Still untested:** the provider-level state→city mapping inside
 `_search_adzuna_nigeria`; it needs a recorded response fixture to run offline.
 **Why it mattered:** redaction and share-token ownership are security-relevant.
+**Known gaps:** the suite runs on `mongomock-motor`, so anything where real
+MongoDB differs from the mock — indexes, TTL expiry, server-side date handling —
+is unverified. There are no frontend tests at all: lint, `tsc` and a build are the
+only checks on the UI.
 
 ### 21. Public-profile identity hygiene
 **What:** username impersonation and squatting checks, a report link on public
@@ -244,6 +265,10 @@ and the AI scoring. A link pasted into a group chat outlived the job hunt.
 The share modal now shows the deadline next to the link (`share_expires_at` on
 the session payload) and, once it passes, replaces the dead link with a warning
 and a "Create a new link" button.
+**Known gaps:** the modal change is typechecked and linted but was never rendered
+in a browser, so the expiry line and the lapsed panel are unverified visually.
+No frontend test covers it. Tokens minted before this shipped get their 30 days
+from the moment they were created, not from the deploy.
 
 ## Deliberately not now
 
