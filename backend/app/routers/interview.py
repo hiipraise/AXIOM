@@ -26,6 +26,7 @@ from app.models.schemas import (
     ReviewCardRating,
 )
 from app.services import ai_service
+from app.services.ai_quota import enforce_ai_quota
 
 router = APIRouter()
 
@@ -123,7 +124,7 @@ async def _load_job_context(db, user_id: str, job_id: str | None) -> dict:
 
 
 @router.post("/start", response_model=InterviewStartResponse)
-async def start_interview(body: InterviewStartRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def start_interview(body: InterviewStartRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     user_id = str(current_user["_id"])
 
     # Check for existing active or paused session with same cv_id + job_id combo
@@ -198,7 +199,7 @@ async def start_interview(body: InterviewStartRequest, current_user=Depends(get_
 
 
 @router.post("/answer", response_model=InterviewAnswerResponse)
-async def answer_interview(body: InterviewAnswerRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def answer_interview(body: InterviewAnswerRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     user_id = str(current_user["_id"])
     session = await db.interview_sessions.find_one({"_id": _oid(body.session_id), "user_id": user_id})
     if not session:
@@ -438,6 +439,7 @@ async def generate_review_cards(
     session_id: str,
     current_user=Depends(get_current_user),
     db=Depends(get_db),
+    _quota=Depends(enforce_ai_quota),
 ):
     """Generate review cards from a completed interview session."""
     user_id = str(current_user["_id"])

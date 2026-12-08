@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24  # 24 hours
     groq_api_key: str = ""
     groq_model: str
+
+    # AI spend guard. Every generation is charged to the owner's Groq account,
+    # so each user gets a daily allowance and the deployment pages itself once
+    # total generations cross the alert threshold.
+    ai_daily_quota: int = 100
+    ai_daily_alert_calls: int = 500
+    alert_webhook_url: str = ""
     frontend_url: str = "http://localhost:5173"
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""

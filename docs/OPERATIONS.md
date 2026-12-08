@@ -141,3 +141,47 @@ that it is dead.
 Sentry (`SENTRY_DSN`) is the other half and not a substitute: it reports
 unhandled exceptions with the request path and method, and stays inert while
 the variable is unset.
+
+## AI spend guard
+
+Every AI generation is charged to the owner's Groq account, so the API enforces
+a per-user daily allowance and alerts on fleet-wide volume. Roadmap item #16.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AI_DAILY_QUOTA` | `100` | Generations per user per UTC day. Over the limit, AI endpoints answer `429` with `Retry-After` until 00:00 UTC. |
+| `AI_DAILY_ALERT_CALLS` | `500` | Fleet-wide generations in one UTC day at which exactly one alert is sent. `0` disables the alert. |
+| `ALERT_WEBHOOK_URL` | unset | Receives `{"text": ...}`. Unset means the alert is only a `WARNING` log line. |
+
+The allowance covers every route that spends AI: `/cv/ai/*`, CV file extraction,
+`/jobs/match-cv`, `/jobs/cover-letter`, interview start and answer, and review
+card generation. Cheap lookups (difficulty advice) are not counted.
+
+What you will see:
+
+- **A user at the ceiling** gets `429` with `"Daily AI limit reached (100
+  generations)"` and `Retry-After` in seconds. The UI surfaces it as a failed
+  action; nothing is silently dropped.
+- **The alert** is one `WARNING` log line and, if the webhook is set, one
+  message per day. It is deduped by an `ops_alerts` document with `_id`
+  `ai-spend:<YYYY-MM-DD>`, so the day cannot page you twice.
+
+Counters live in `ai_usage_daily` (`user:<day>:<id>` and `global:<day>`). To see
+who is spending today:
+
+```bash
+mongosh "$MONGO_URL" --quiet --eval '
+  const day = new Date().toISOString().slice(0, 10);
+  printjson(db.ai_usage_daily.find({ day, user_id: { $exists: true } })
+    .sort({ count: -1 }).limit(10).toArray());
+'
+```
+
+A user who legitimately needs more (a long practice session) can be raised
+individually by increasing their counter's day or by moving the deployment-wide
+quota; do the former for one person. Old rows are inert — the date is part of the
+key, so no cleanup job is needed for correctness, only for tidiness.
+
+The Groq console spend cap is the other half of this and is set by the owner, not
+by the deployment: the quota bounds one account, the console cap bounds the
+month.

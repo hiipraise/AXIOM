@@ -27,11 +27,11 @@ in progress unless it says so.
   GitHub Actions pinned to commit SHAs; and `scripts/uptime-check.sh` for
   `/health` plus the public site. What remains is operational: run one restore
   rehearsal, set `SENTRY_DSN`, and point a probe at `/health`.
-- **#20 is covered where it is security-relevant.** The suite grew from 45 to 77
+- **#20 is covered where it is security-relevant.** The suite grew from 45 to 82
   tests: public-CV redaction and browse cards, profile contact gating, the
   sitemap, interview session ownership, share create/reuse/revoke, share-link
   expiry, expired sessions, job-cache isolation per `nigeria_state`, saved-job
-  ownership and admin role gating with the audit record.
+  ownership, admin role gating with the audit record, and the AI quota.
 - **The new tests found a live bug.** Interview expiry compared a naive MongoDB
   datetime with an aware `now()`, so reading a session after `expires_at` would
   have raised a 500 instead of returning 410. Fixed with a single normalisation
@@ -161,13 +161,18 @@ with the step-by-step restore, verification queries and a rehearsal record.
 table. Until then the backup is a belief, not a backup.
 **Why it mattered:** the data at risk is users' CVs and interview recordings.
 
-### 16. AI spend ceiling and abuse control
-**What:** a Groq spend cap, per-user daily generation quota, and an alert when
-daily spend crosses a threshold.
-**Why:** "the jobseeker never pays" means *you* pay for every AI call, and the
-`/api/v1/cv/ai` surface is rate-limited only per minute. One abuser can burn a
-month of budget in an afternoon.
-**Cost:** a day.
+### 16. ~~AI spend ceiling and abuse control~~ — quota and alert shipped
+Every AI-spending route now draws on a per-user daily allowance
+(`AI_DAILY_QUOTA`, default 100) enforced by `app/services/ai_quota.py`: an
+atomic per-UTC-day counter, `429` with `Retry-After` past the limit, and no
+count against the fleet total for a refused call. Covered: `/cv/ai/*`, CV file
+extraction, `/jobs/match-cv`, `/jobs/cover-letter`, interview start and answer,
+and review-card generation. When fleet-wide generations cross
+`AI_DAILY_ALERT_CALLS` (default 500), one alert per day is logged and posted to
+`ALERT_WEBHOOK_URL` if set; the dedupe marker is in `ops_alerts`. 82 tests. See
+`docs/OPERATIONS.md` for the operator view.
+**Still open:** the Groq console spend cap is set in their dashboard, not here.
+The quota bounds one account; the console cap bounds the month.
 
 ### 17. ~~Dependency and supply-chain scanning~~ — done
 Weekly Dependabot updates for `pip`, `npm` and `github-actions`

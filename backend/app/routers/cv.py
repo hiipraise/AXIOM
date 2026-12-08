@@ -36,6 +36,7 @@ from app.models.schemas import (
     ToneAdjustResponse,
 )
 from app.services import ai_service
+from app.services.ai_quota import consume, enforce_ai_quota
 from app.services.ats_service import simulateATS
 from app.services.skill_market_service import fetch_market_data, find_courses
 from app.utils.errors import bad_request, forbidden, not_found, too_large
@@ -424,7 +425,7 @@ async def create_cv_analytics_event(body: CVAnalyticsCreate, cv_id: str, current
 
 @router.post("/ai/chat")
 @limiter.limit("20/minute")
-async def ai_chat(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_chat(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     result = await ai_service.chat_with_ai(
         body.message,
         cv_data=body.cv_data.model_dump() if body.cv_data else None,
@@ -444,7 +445,7 @@ async def ai_chat(request: Request, body: AIPromptRequest, current_user=Depends(
 
 @router.post("/ai/chat/stream")
 @limiter.limit("20/minute")
-async def ai_chat_stream(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_chat_stream(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     import asyncio
 
     from fastapi.responses import StreamingResponse
@@ -476,7 +477,7 @@ async def ai_chat_stream(request: Request, body: AIPromptRequest, current_user=D
 
 @router.post("/ai/generate-summary")
 @limiter.limit("20/minute")
-async def ai_generate_summary(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_generate_summary(request: Request, body: AIPromptRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     if not body.cv_data:
         raise bad_request("CV data required")
     summary = await ai_service.generate_summary(body.cv_data.model_dump())
@@ -492,7 +493,7 @@ async def ai_generate_summary(request: Request, body: AIPromptRequest, current_u
 
 @router.post("/ai/edit")
 @limiter.limit("20/minute")
-async def ai_edit(request: Request, body: AIEditRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_edit(request: Request, body: AIEditRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     updated = await ai_service.improve_cv_section(
         body.instruction, body.cv_data.model_dump(), body.section
     )
@@ -508,7 +509,7 @@ async def ai_edit(request: Request, body: AIEditRequest, current_user=Depends(ge
 
 @router.post("/ai/match-job")
 @limiter.limit("20/minute")
-async def ai_match_job(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_match_job(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     updated = await ai_service.match_job_description(
         body.cv_data.model_dump(), body.job_description
     )
@@ -524,7 +525,7 @@ async def ai_match_job(request: Request, body: JobMatchRequest, current_user=Dep
 
 @router.post("/ai/interview")
 @limiter.limit("20/minute")
-async def ai_interview(request: Request, body: AIInterviewRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_interview(request: Request, body: AIInterviewRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     response = await ai_service.interview_user(
         body.message,
         body.history,
@@ -542,7 +543,7 @@ async def ai_interview(request: Request, body: AIInterviewRequest, current_user=
 
 @router.post("/ai/review", response_model=dict)
 @limiter.limit("20/minute")
-async def ai_review(request: Request, body: CVReviewRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_review(request: Request, body: CVReviewRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     result = await ai_service.review_cv(
         body.cv_data.model_dump(),
         body.job_description or "",
@@ -559,7 +560,7 @@ async def ai_review(request: Request, body: CVReviewRequest, current_user=Depend
 
 @router.post("/ai/optimize-bullets")
 @limiter.limit("20/minute")
-async def ai_optimize_bullets(request: Request, body: OptimizeBulletsRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_optimize_bullets(request: Request, body: OptimizeBulletsRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     updated = await ai_service.optimize_bullets(
         body.cv_data.model_dump(),
         body.experience_index,
@@ -576,7 +577,7 @@ async def ai_optimize_bullets(request: Request, body: OptimizeBulletsRequest, cu
 
 @router.post("/ai/keyword-gap")
 @limiter.limit("20/minute")
-async def ai_keyword_gap(request: Request, body: KeywordGapRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_keyword_gap(request: Request, body: KeywordGapRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     analysis = await ai_service.keyword_gap_analysis(
         body.cv_data.model_dump(),
         body.job_description,
@@ -592,7 +593,7 @@ async def ai_keyword_gap(request: Request, body: KeywordGapRequest, current_user
 
 
 @router.post("/upload-cv")
-async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_current_user)):
+async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_current_user), db=Depends(get_db)):
     content = await file.read()
     if len(content) > MAX_FILE_SIZE:
         raise too_large(f"File too large. Maximum size is {MAX_FILE_SIZE // 1024 // 1024}MB")
@@ -626,6 +627,8 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
             raise bad_request(f"Could not read PDF: {e}") from e
         if not text.strip():
             raise bad_request("Could not extract any text from PDF — it may be a scanned image")
+        # Extraction is a generation too, so it draws on the daily allowance.
+        await consume(db, str(current_user["_id"]))
         extracted = await ai_service.extract_cv_from_text(text)
         return {"data": extracted}
 
@@ -647,6 +650,8 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
             raise bad_request(f"Could not read DOCX file: {e}") from e
         if not text.strip():
             raise bad_request("Could not extract any text from DOCX")
+        # Extraction is a generation too, so it draws on the daily allowance.
+        await consume(db, str(current_user["_id"]))
         extracted = await ai_service.extract_cv_from_text(text)
         return {"data": extracted}
 
@@ -657,7 +662,7 @@ async def upload_cv(file: UploadFile = File(...), current_user=Depends(get_curre
 
 @router.post("/ai/skill-gap", response_model=SkillGapResponse)
 @limiter.limit("20/minute")
-async def analyze_skill_gaps(request: Request, body: SkillGapRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def analyze_skill_gaps(request: Request, body: SkillGapRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     # Fetch real job market data first (Adzuna, cached 1h), then run AI analysis with market context
     cv_data = body.cv_data.model_dump()
     target_role = body.target_role
@@ -797,7 +802,7 @@ class ATSResultOut(BaseModel):
 
 @router.post("/ai/section-suggestions", response_model=SectionSuggestionsResponse)
 @limiter.limit("20/minute")
-async def ai_section_suggestions(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_section_suggestions(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     """Generate per-section suggestions to align CV to a job description."""
     suggestions = await ai_service.generate_section_suggestions(
         body.cv_data.model_dump(),
@@ -815,7 +820,7 @@ async def ai_section_suggestions(request: Request, body: JobMatchRequest, curren
 
 @router.post("/ai/adjust-tone", response_model=ToneAdjustResponse)
 @limiter.limit("20/minute")
-async def ai_adjust_tone(request: Request, body: ToneAdjustRequest, current_user=Depends(get_current_user), db=Depends(get_db)):
+async def ai_adjust_tone(request: Request, body: ToneAdjustRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     """Adjust the tone/style of a specific CV section."""
     result = await ai_service.adjust_section_tone(
         body.cv_data.model_dump(),

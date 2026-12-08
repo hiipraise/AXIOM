@@ -15,6 +15,7 @@ from app.models.schemas import (
     SavedJobToggleResponse,
 )
 from app.services import ai_service, job_service
+from app.services.ai_quota import enforce_ai_quota
 
 router = APIRouter()
 
@@ -55,7 +56,7 @@ async def search_jobs(
 
 @router.post("/match-cv", response_model=JobMatchResponse)
 @limiter.limit(AI_LIMIT)
-async def match_cv(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user)):
+async def match_cv(request: Request, body: JobMatchRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     analysis = await ai_service.keyword_gap_analysis(
         body.cv_data.model_dump(),
         body.job_description,
@@ -79,7 +80,7 @@ async def match_cv(request: Request, body: JobMatchRequest, current_user=Depends
 
 @router.post("/cover-letter", response_model=CoverLetterResponse)
 @limiter.limit(AI_LIMIT)
-async def cover_letter(request: Request, body: CoverLetterRequest, current_user=Depends(get_current_user)):
+async def cover_letter(request: Request, body: CoverLetterRequest, current_user=Depends(get_current_user), db=Depends(get_db), _quota=Depends(enforce_ai_quota)):
     letter = await ai_service.generate_cover_letter(
         body.cv_data.model_dump(),
         body.job_title,
